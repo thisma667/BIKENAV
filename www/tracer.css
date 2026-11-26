@@ -17,6 +17,7 @@
 .planif-svg .h-halo{fill:none;stroke:rgba(255,255,255,.18);stroke-width:7;stroke-linejoin:round;stroke-linecap:round}
 .planif-svg .h-trace{fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;animation:trace 1.8s .15s cubic-bezier(.4,0,.2,1) both}
 .planif-svg .h-attente{fill:none;stroke:rgba(255,255,255,.4);stroke-width:2;stroke-dasharray:2 7;stroke-linecap:round}
+.planif-svg.fixe .h-trace,.planif-svg.fixe .h-nom{animation:none}
 .planif-svg .h-dep{fill:var(--bandeau-1);stroke:#fff;stroke-width:3}
 .planif-svg .h-fin{fill:#fff;stroke:var(--bandeau-1);stroke-width:2}
 .planif-svg .h-nom{fill:#fff;font:600 12px var(--police);paint-order:stroke;stroke:rgba(14,26,58,.85);stroke-width:3px;letter-spacing:.2px;animation:apparait .5s 1.2s both}

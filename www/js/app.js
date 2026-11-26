@@ -144,7 +144,7 @@ function metaParcours(p) {
 
 // Carte héros : vraie carte (Maptoolkit, teintée nuit) sous le tracé dessiné en SVG,
 // profil d'altitude en pied. Sans réseau : le tracé seul, sur le fond de nuit.
-let herosMap = null, herosP = null;
+let herosMap = null, herosP = null, herosVu = null;   // herosVu : parcours déjà animé (pas de nouvelle animation au redimensionnement)
 function herosDessin() {
   const p = herosP, svg = $('planif-svg'), pr = $('planif-profil'), box = $('planif-carte').getBoundingClientRect();
   const W = Math.round(box.width), H = Math.round(box.height);
@@ -168,6 +168,8 @@ function herosDessin() {
   const a = pts[0], b = pts.at(-1), boucle = Math.hypot(a[0] - b[0], a[1] - b[1]) < 8;
   const nomDep = p.pts?.[0]?.nom, nomFin = !boucle && p.pts?.length > 1 ? p.pts.at(-1).nom : null;
   const etiq = (v, t, cls) => t ? `<text class="h-nom ${cls}" x="${v[0] + (v[0] > W * .6 ? -10 : 10)}" y="${v[1] - 9}" text-anchor="${v[0] > W * .6 ? 'end' : 'start'}">${t.replace(/[<&]/g, '')}</text>` : '';
+  const anime = herosVu !== (p.id + ':' + p.maj); herosVu = p.id + ':' + p.maj;
+  svg.classList.toggle('fixe', !anime);
   svg.innerHTML = `<path class="h-halo" d="${d}"/><path class="h-trace" pathLength="1" d="${d}"/>` +
     (boucle ? '' : `<circle class="h-fin" cx="${b[0]}" cy="${b[1]}" r="4.5"/>`) + `<circle class="h-dep" cx="${a[0]}" cy="${a[1]}" r="5"/>` +
     etiq(a, nomDep, 'dep') + etiq(b, nomFin, 'fin');
