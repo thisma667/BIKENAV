@@ -1,0 +1,41 @@
+# Site de l'appli pour le navigateur Bluefy : publie le dossier www/ sur GitHub Pages
+# (https://<compte>.github.io/bikenav-compagnon/). Réglage à faire une fois dans le
+# dépôt : Settings ▸ Pages ▸ Source : GitHub Actions.
+name: Site Bluefy (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'www/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Vérifier le site
+        run: |
+          test -f www/index.html
+          for f in www/js/*.js; do node --check "$f"; done
+          touch www/.nojekyll
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: www
+      - id: deploiement
+        uses: actions/deploy-pages@v5

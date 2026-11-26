@@ -1,0 +1,75 @@
+/* Écran « Tracer » (prototype de cadrage) : carte plein écran, fiche en bas
+   (à droite en paysage). Réutilise les jetons de style.css. */
+body.ecran-carte{padding:0;overflow:hidden;height:100vh;height:100dvh}
+.haut.compact{position:fixed;top:0;left:0;right:0;z-index:5;flex-wrap:wrap;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 12px}
+.haut.compact .marque span{font-size:20px}
+.profils{display:flex;flex:1 1 100%;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16)}
+.profils button{flex:1;min-height:40px;border:0;border-radius:10px;background:none;color:rgba(255,255,255,.8);font:600 15px var(--police);transition:background-color .25s,color .25s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.profils button[aria-checked="true"]{background:#fff;color:var(--bandeau-1)}
+.profils button:active{transform:scale(.95)}
+
+#carte{position:fixed;left:0;right:0;top:var(--h-haut,112px);bottom:0;z-index:1;background:var(--surface-2)}
+.maplibregl-ctrl-attrib{font-size:11px}
+
+/* Repères numérotés */
+.repere{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font:700 13px var(--chiffres);
+  border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:grab}
+.repere.depart{background:var(--succes)}
+.repere i{font-style:normal;animation:pop .45s cubic-bezier(.3,1.7,.5,1) both}
+.repere-curseur{width:16px;height:16px;border-radius:50%;background:var(--balise);border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+
+/* Outils flottants */
+.outils{position:fixed;z-index:4;right:12px;top:calc(var(--h-haut,112px) + 12px);display:flex;flex-direction:column;gap:8px}
+.outils button{width:46px;height:46px;border-radius:14px;border:0;display:grid;place-items:center;background:var(--surface);color:var(--texte);box-shadow:var(--ombre);
+  transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.outils button:active{transform:scale(.9)}
+.outils button:disabled{opacity:.4}
+.outils{animation:apparait .4s .3s both}
+
+/* Fiche du tracé */
+.fiche{position:fixed;z-index:4;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;
+  padding:14px 14px 12px;border-radius:20px;background:var(--surface);box-shadow:0 10px 40px rgba(11,20,48,.22);animation:monte .5s .15s cubic-bezier(.2,.8,.2,1) both}
+.fiche-aide{margin:0 4px 10px;font-size:15px;color:var(--texte-2)}
+.fiche-aide.err{color:var(--erreur)}
+.stats.compacte{box-shadow:none;background:var(--surface-2)}
+.stats.compacte div{padding:8px 6px}
+.stats.compacte dd{font-size:21px}
+.profil-alt{position:relative;height:64px;margin:10px 2px 2px;touch-action:none}
+.profil-alt svg{width:100%;height:100%;display:block}
+.profil-alt .aire{fill:color-mix(in srgb,var(--accent) 16%,transparent)}
+.profil-alt .ligne-alt{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.profil-alt .base{stroke:var(--trait);stroke-width:1;vector-effect:non-scaling-stroke}
+.profil-alt .viseur{stroke:var(--texte);stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:3 3}
+.profil-alt .vide{fill:var(--texte-2);font:13px var(--police)}
+.bulle{position:absolute;top:-6px;transform:translate(-50%,-100%);padding:4px 8px;border-radius:8px;background:var(--bandeau-1);color:#fff;font:600 12px var(--police);
+  white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+.bulle.vu{opacity:1}
+.fiche.sans-trace .profil-alt,.fiche.sans-trace .source{display:none}
+.fiche.sans-trace .stats{margin-bottom:12px}
+.source{margin:6px 4px 10px;font-size:12px;color:var(--texte-2)}
+.actions{display:grid;grid-template-columns:1fr 1.25fr;gap:10px}
+.actions .pri,.actions .sec{min-height:48px;font-size:16px}
+.fiche.calcul .stats dd{opacity:.45}
+.fiche.calcul .profil-alt::after{content:"";position:absolute;inset:0;border-radius:6px;
+  background:linear-gradient(110deg,transparent 30%,color-mix(in srgb,var(--accent) 18%,transparent) 50%,transparent 70%);background-size:220% 100%;animation:reflet 1.1s linear infinite}
+
+.toast{bottom:auto;top:calc(var(--h-haut,112px) + 12px);right:70px}
+
+/* Paysage : fiche en panneau à droite, outils à sa gauche */
+@media (orientation:landscape) and (max-height:600px){
+  .haut.compact{flex-wrap:nowrap;padding:calc(6px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 6px calc(16px + env(safe-area-inset-left))}
+  .profils{flex:0 1 420px;margin-left:auto}
+  .profils button{min-height:36px}
+  .fiche{left:auto;right:calc(10px + env(safe-area-inset-right));top:calc(var(--h-haut,60px) + 10px);bottom:calc(66px + env(safe-area-inset-bottom));width:330px;margin:0;overflow:auto;padding:12px}
+  .fiche-aide{font-size:14px;margin-bottom:8px}
+  .stats.compacte dd{font-size:18px}
+  .profil-alt{height:48px}
+  .actions{grid-template-columns:1fr 1.3fr;gap:8px}
+  .actions .pri,.actions .sec{min-height:44px;font-size:14px;padding:0 8px;gap:6px}
+  .actions svg{width:18px;height:18px}
+  .source{margin:4px 2px 8px;font-size:11px}
+  .fiche-aide{display:none}
+  .fiche.sans-trace .fiche-aide{display:block}
+  .outils{right:calc(352px + env(safe-area-inset-right));top:calc(var(--h-haut,60px) + 10px)}
+  .toast{right:400px}
+}

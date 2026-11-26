@@ -1,0 +1,127 @@
+# Appli iPhone « BikeNav » : projet Capacitor compilé SANS signature, empaqueté en
+# BikeNav.ipa pour être installé (et signé) par AltStore. Le fichier est joint à la
+# publication « Dernière version » (Releases) pour être téléchargé depuis l'iPhone.
+name: Appli iPhone (ipa non signé)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write     # publication « Dernière version » avec BikeNav.ipa
+
+concurrency:
+  group: compagnon-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22          # Capacitor 8 : Node 22 minimum
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # Capacitor 8 demande Xcode 26 ou plus récent : on prend le plus récent installé.
+      - name: Choisir Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE "beta|_rc" | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
+          xcodebuild -version
+          MAJ=$(xcodebuild -version | awk 'NR==1 { split($2, v, "."); print v[1] }')
+          if [ "$MAJ" -lt 26 ]; then
+            echo "::error::Xcode $MAJ trouvé, Capacitor 8 demande Xcode 26 ou plus récent."
+            exit 1
+          fi
+
+      - name: Dépendances npm
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Test hors ligne du transport Bluetooth
+        run: node test/test_transport.mjs
+
+      - name: Projet iOS (Capacitor)
+        env:
+          CAPACITOR_TELEMETRY: 'false'
+        run: |
+          test -f www/index.html || { echo "::error::www/index.html manquant"; exit 1; }
+          if [ ! -d ios ]; then npx cap add ios; fi
+          npx cap sync ios
+
+      - name: Info.plist (Bluetooth, fichiers GPX)
+        run: |
+          python3 ci/ajuster_info_plist.py ios/App/App/Info.plist
+          plutil -lint ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :NSBluetoothAlwaysUsageDescription' ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes' ios/App/App/Info.plist
+
+      - name: Compilation (archive Release, sans signature)
+        working-directory: ios/App
+        run: |
+          LOG="$RUNNER_TEMP/xcodebuild.log"
+          xcodebuild archive \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            > "$LOG" 2>&1 \
+            || { grep -E 'error:' "$LOG" | head -40; tail -80 "$LOG"; echo "::error::échec de xcodebuild (journal en artefact)"; exit 1; }
+          grep -E '^\*\* ' "$LOG" || true
+          test -d "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" \
+            || { echo "::error::App.app absent de l'archive"; tail -80 "$LOG"; exit 1; }
+
+      - name: Empaquetage BikeNav.ipa
+        run: |
+          OUT="$RUNNER_TEMP/ipa"
+          rm -rf "$OUT" && mkdir -p "$OUT/Payload"
+          cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" "$OUT/Payload/"
+          (cd "$OUT" && zip -qry BikeNav.ipa Payload)
+          ls -l "$OUT/BikeNav.ipa"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$OUT/Payload/App.app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$OUT/Payload/App.app/Info.plist"
+
+      - name: Journal xcodebuild
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BikeNav-ipa
+          path: ${{ runner.temp }}/ipa/BikeNav.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publication « Dernière version » (BikeNav.ipa téléchargeable)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IPA="$RUNNER_TEMP/ipa/BikeNav.ipa"
+          NOTE="BikeNav.ipa compilé le $(date -u '+%d/%m/%Y à %H:%M UTC') depuis ${GITHUB_SHA::7} (compilation n° ${{ github.run_number }}). À installer avec AltStore : My Apps ▸ + ▸ BikeNav.ipa."
+          # une seule publication, refaite à chaque compilation réussie
+          gh release delete derniere --yes --cleanup-tag 2>/dev/null || true
+          gh release create derniere "$IPA" --title "Dernière version" --notes "$NOTE" --target "$GITHUB_SHA" --latest

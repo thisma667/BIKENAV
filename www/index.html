@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="nuit">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0e1a3a">
+<title>BikeNav</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-etat="off">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-bt" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="6" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 18H15a3.5 3.5 0 000-7H9a3.5 3.5 0 010-7h6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10l2.1 2.1M4.9 19.1L7 17m10-10l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4m0 0l-5 5m5-5l5 5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path class="trace" d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a1 1 0 00-1 1v16a1 1 0 001 1h10a1 1 0 001-1V7l-4-4zm0 0v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="haut">
+  <div class="marque"><img src="img/logo.png" alt="" width="112" height="64"><span>BikeNav</span></div>
+  <button id="pastille" class="pastille" aria-live="polite"><span class="point"></span><span id="etat-cnx">Non connecté</span></button>
+</header>
+
+<main>
+  <!-- Compteur -->
+  <section class="vue active" id="v-compteur" aria-labelledby="t-compteur">
+    <h1 id="t-compteur">Compteur</h1>
+    <div class="heros">
+      <div class="ondes" aria-hidden="true"><i></i><i></i><i></i><svg><use href="#i-bt"/></svg></div>
+      <p class="heros-titre" id="heros-titre">Ton compteur n'est pas connecté</p>
+      <p class="heros-aide" id="heros-aide">Allume le compteur et approche l'iPhone. À la première connexion, saisis le code à 6 chiffres affiché sur son écran.</p>
+      <button id="b-cnx" class="pri">Se connecter</button>
+      <p id="m-cnx" class="msg" aria-live="polite"></p>
+    </div>
+    <h2 class="sous">Tableau de bord</h2>
+    <dl class="stats" id="stats">
+      <div><dt>Firmware</dt><dd id="st-fw">—</dd></div>
+      <div><dt>Sorties</dt><dd id="st-sorties">—</dd></div>
+      <div><dt>Dernier parcours</dt><dd id="st-parcours">—</dd></div>
+    </dl>
+    <h2 class="sous">Actions</h2>
+    <div class="tuiles">
+      <button class="tuile" data-aller="v-parcours"><span class="ico c1"><svg><use href="#i-route"/></svg></span><b>Envoyer un parcours</b><small>GPX Komoot</small></button>
+      <button class="tuile" data-aller="v-sorties"><span class="ico c2"><svg><use href="#i-flag"/></svg></span><b>Mes sorties</b><small>vers Strava</small></button>
+      <button class="tuile" data-aller="v-reglages"><span class="ico c3"><svg><use href="#i-chip"/></svg></span><b>Mise à jour</b><small>firmware signé</small></button>
+      <a class="tuile" href="https://www.komoot.com/fr-fr/plan" target="_blank" rel="noopener"><span class="ico c4"><svg><use href="#i-ext"/></svg></span><b>Komoot</b><small>préparer un itinéraire</small></a>
+    </div>
+  </section>
+
+  <!-- Parcours -->
+  <section class="vue" id="v-parcours" aria-labelledby="t-parcours">
+    <h1 id="t-parcours">Parcours</h1>
+    <div class="groupe pad">
+      <p class="aide">Exporte ton itinéraire Komoot en GPX (avec sa carte .bncarte de même nom), puis envoie-le au compteur. Pas pendant une sortie.</p>
+      <label class="pri fichier"><svg><use href="#i-up"/></svg>Choisir des fichiers<input id="f-parcours" type="file" accept=".gpx,.bncarte,application/gpx+xml,application/octet-stream" multiple></label>
+    </div>
+    <ul id="l-parcours" class="groupe liste vide" aria-live="polite" data-vide="Aucun envoi pour l'instant"></ul>
+    <h2 class="sous">Liens utiles</h2>
+    <div class="groupe">
+      <a class="ligne" href="https://www.komoot.com/fr-fr/plan" target="_blank" rel="noopener"><span class="ico c1"><svg><use href="#i-route"/></svg></span><span>Préparer un itinéraire sur Komoot</span><svg class="ext"><use href="#i-ext"/></svg></a>
+      <details class="ligne-det"><summary class="ligne"><span class="ico c4"><svg><use href="#i-file"/></svg></span><span>Exporter un GPX depuis Komoot</span><span class="chev"></span></summary>
+        <ol class="etapes"><li>Ouvre l'itinéraire dans Komoot.</li><li>« … » ▸ <b>Télécharger le fichier GPX</b>.</li><li>Reviens ici et choisis le fichier dans « Téléchargements ».</li></ol></details>
+    </div>
+  </section>
+
+  <!-- Sorties -->
+  <section class="vue" id="v-sorties" aria-labelledby="t-sorties">
+    <h1 id="t-sorties">Sorties</h1>
+    <ul id="l-sorties" class="groupe liste vide" aria-live="polite" data-vide="Connecte le compteur pour voir tes sorties"></ul>
+    <button id="b-sorties" class="sec"><svg><use href="#i-down"/></svg>Actualiser</button>
+    <h2 class="sous">Liens utiles</h2>
+    <div class="groupe">
+      <a class="ligne" href="https://www.strava.com/dashboard" target="_blank" rel="noopener"><span class="ico c2"><svg><use href="#i-pulse"/></svg></span><span>Ouvrir Strava</span><svg class="ext"><use href="#i-ext"/></svg></a>
+    </div>
+  </section>
+
+  <!-- Réglages -->
+  <section class="vue" id="v-reglages" aria-labelledby="t-reglages">
+    <h1 id="t-reglages">Réglages</h1>
+    <h2 class="sous">Mise à jour du compteur</h2>
+    <div class="groupe pad">
+      <p class="aide">Fichier signé <code>zephyr.signed.bin</code> d'une version BikeNav. Le compteur vérifie la signature ; si la nouvelle version ne démarre pas, il revient à l'ancienne.</p>
+      <label class="sec fichier"><svg><use href="#i-chip"/></svg>Choisir le firmware<input id="f-maj" type="file" accept=".bin,application/octet-stream"></label>
+      <div id="p-maj" class="barre" role="progressbar" aria-label="Envoi du firmware"><i></i></div>
+      <p id="m-maj" class="msg" aria-live="polite"></p>
+    </div>
+    <h2 class="sous">Strava</h2>
+    <div class="groupe">
+      <details id="d-strava" class="ligne-det"><summary class="ligne"><span class="ico c2"><svg><use href="#i-pulse"/></svg></span><span>Compte Strava</span><span id="etat-strava" class="valeur"></span><span class="chev"></span></summary>
+        <div class="pad">
+          <p class="aide">Crée une « appli API » sur <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> (domaine de rappel : celui de cette page), puis colle ses identifiants. Ils restent sur ce téléphone.</p>
+          <label class="champ">Client ID<input id="i-cid" inputmode="numeric" autocomplete="off"></label>
+          <label class="champ">Client Secret<input id="i-csec" autocomplete="off"></label>
+          <button id="b-strava" class="pri">Connecter Strava</button>
+        </div></details>
+    </div>
+    <h2 class="sous">Apparence</h2>
+    <div class="groupe pad">
+      <div class="themes" role="radiogroup" aria-label="Couleur d'accent">
+        <button role="radio" data-theme="nuit" aria-checked="true"><i></i>Nuit</button>
+        <button role="radio" data-theme="route" aria-checked="false"><i></i>Route</button>
+        <button role="radio" data-theme="signal" aria-checked="false"><i></i>Signal</button>
+      </div>
+    </div>
+    <p class="pied">BikeNav Compagnon 0.4.0</p>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<nav class="onglets" aria-label="Sections">
+  <i class="curseur" aria-hidden="true"></i>
+  <button data-aller="v-compteur" class="active" aria-current="page"><svg><use href="#i-bt"/></svg><span>Compteur</span></button>
+  <button data-aller="v-parcours"><svg><use href="#i-route"/></svg><span>Parcours</span></button>
+  <button data-aller="v-sorties"><svg><use href="#i-flag"/></svg><span>Sorties</span></button>
+  <button data-aller="v-reglages"><svg><use href="#i-gear"/></svg><span>Réglages</span></button>
+</nav>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

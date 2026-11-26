@@ -1,0 +1,5 @@
+node_modules/
+# projet iOS régénéré par la CI (npx cap add ios)
+ios/
+build/
+*.ipa

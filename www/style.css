@@ -1,0 +1,244 @@
+/* BikeNav Compagnon 0.4.0 : thème « cartographie de nuit ».
+   Palette par rôle (jetons sémantiques), bandeau aux courbes de niveau, tableau de bord,
+   frise des sorties, messages en bas d'écran. Animations (choix « plus » du 26/11) :
+   voir la section « Mouvement » en fin de fichier. Règle : l'état de base est l'état
+   final, les animations partent de l'état initial (from) ; « Réduire les animations »
+   les coupe toutes sans rien masquer. */
+:root,[data-theme="nuit"]{
+  --bandeau-1:#0b1430; --bandeau-2:#1a2f73;
+  --accent:#3157d5; --accent-fort:#2343b0; --accent-clair:#e7ecfd; --sur-accent:#fff;
+  --balise:#f2a81d; --succes:#1f9d64; --erreur:#d23f3f;
+  --c1:#3157d5; --c2:#f2711d; --c3:#7b5cd6; --c4:#5b6478;
+}
+[data-theme="route"]{--bandeau-1:#0a2a1f;--bandeau-2:#145c3e;--accent:#14895a;--accent-fort:#0d6b45;--accent-clair:#e3f4ec;--c1:#14895a}
+[data-theme="signal"]{--bandeau-1:#2a1408;--bandeau-2:#7a3410;--accent:#d9580f;--accent-fort:#b2460a;--accent-clair:#fceee4;--c1:#d9580f}
+:root{
+  --fond:#eef1f8; --surface:#fff; --surface-2:#f5f7fc; --texte:#121a2e; --texte-2:#5b6478; --trait:rgba(18,26,46,.11);
+  --rayon:16px; --r-btn:12px; --ombre:0 1px 2px rgba(11,20,48,.05),0 10px 30px rgba(11,20,48,.08);
+  --police:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --chiffres:"SF Pro Rounded",-apple-system,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--fond:#070b18;--surface:#121a2e;--surface-2:#1a2440;--texte:#eef1f8;--texte-2:#9aa3b8;--trait:rgba(238,241,248,.12);--accent-clair:rgba(255,255,255,.08);--ombre:none}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--fond)}
+body{margin:0;color:var(--texte);font:17px/1.35 var(--police);-webkit-font-smoothing:antialiased;
+  padding:0 env(safe-area-inset-right) calc(88px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+svg{width:22px;height:22px;flex:none}
+a{color:var(--accent)}
+code{font:13px ui-monospace,Menlo,monospace;background:var(--accent-clair);padding:1px 5px;border-radius:5px}
+
+/* Bandeau : nuit + courbes de niveau ; le titre de l'onglet est dedans */
+.haut{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:calc(12px + env(safe-area-inset-top)) 16px 84px;color:#fff;overflow:hidden;
+  background:linear-gradient(160deg,var(--bandeau-1),var(--bandeau-2))}
+.haut::before{content:"";position:absolute;top:-10px;right:-40px;width:420px;height:300px;pointer-events:none;
+  background:url(img/topo.svg) 0 0/420px auto no-repeat;animation:derive 26s ease-in-out infinite alternate}
+.haut>*{position:relative}
+.marque{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.2px}
+.marque img{width:49px;height:28px;image-rendering:pixelated;filter:invert(1)}
+.pastille{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.18);border-radius:22px;
+  background:rgba(255,255,255,.10);color:rgba(255,255,255,.85);font:600 14px var(--police);backdrop-filter:blur(10px)}
+.point{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.45)}
+body[data-etat="connecte"] .point{background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.25)}
+body[data-etat="connecte"] .pastille{color:#fff}
+
+main{position:relative;z-index:2;padding:0 16px;max-width:720px;margin:-76px auto 0}
+.vue{display:none}.vue.active{display:block}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.6px;margin:0 4px 18px;color:#fff}
+.sous{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--texte-2);margin:26px 6px 10px}
+.groupe{background:var(--surface);border-radius:var(--rayon);overflow:hidden;box-shadow:var(--ombre);margin:0;padding:0;list-style:none}
+.groupe+.groupe,.groupe+button{margin-top:12px}
+.pad{padding:16px}
+.aide{color:var(--texte-2);font-size:15px;margin:0 0 14px}
+
+/* Carte de connexion */
+.heros{background:var(--surface);border-radius:22px;box-shadow:var(--ombre);padding:24px 20px 20px;text-align:center}
+.ondes{position:relative;width:88px;height:88px;margin:0 auto 12px;display:grid;place-items:center;color:var(--accent)}
+.ondes svg{width:36px;height:36px;position:relative}
+.ondes i{position:absolute;inset:16px;border-radius:50%;background:var(--accent-clair)}
+body[data-etat="connecte"] .ondes{color:#fff}
+body[data-etat="connecte"] .ondes i{background:var(--accent);inset:12px}
+.heros-titre{font-size:20px;font-weight:700;margin:0 0 6px}
+.heros-aide{color:var(--texte-2);font-size:15px;margin:0 auto 18px;max-width:34ch}
+
+/* Tableau de bord */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0;background:var(--surface);border-radius:var(--rayon);box-shadow:var(--ombre)}
+.stats div{padding:14px 12px;text-align:center}
+.stats div+div{border-left:1px solid var(--trait)}
+.stats dt{font-size:12px;color:var(--texte-2);text-transform:uppercase;letter-spacing:.3px}
+.stats dd{margin:4px 0 0;font:700 19px var(--chiffres);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+body[data-etat="off"] .stats dd{color:var(--texte-2);font-weight:500}
+.tuiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tuile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:112px;padding:14px;border:0;border-radius:var(--rayon);
+  background:var(--surface);box-shadow:var(--ombre);color:var(--texte);text-align:left;text-decoration:none;font:inherit}
+.tuile .ico{margin-bottom:8px}
+.tuile b{font-size:16px;font-weight:600;line-height:1.2}
+.tuile small{font-size:13px;color:var(--texte-2)}
+
+/* Boutons */
+button,.fichier{font:600 17px var(--police);cursor:pointer}
+.pri,.sec{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;padding:0 18px;border-radius:var(--r-btn);border:0}
+.pri{background:var(--accent);color:var(--sur-accent);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 30%,transparent)}
+.sec{background:var(--accent-clair);color:var(--accent)}
+.pri:active,.sec:active,.ligne:active,.tuile:active{filter:brightness(.92)}
+button:disabled{opacity:.45}
+button:focus-visible,.fichier:focus-within,a:focus-visible,summary:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+.fichier{position:relative}.fichier input{position:absolute;opacity:0;width:1px;height:1px}
+body[data-etat="connecte"] #b-cnx{background:var(--accent-clair);color:var(--accent);box-shadow:none}
+
+/* Lignes de liste */
+.ligne{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px;background:none;border:0;color:var(--texte);
+  font:400 17px var(--police);text-align:left;text-decoration:none;position:relative}
+.ligne>span:nth-child(2){flex:1}
+.groupe>.ligne+.ligne::before,.groupe>.ligne+.ligne-det::before,.groupe>.ligne-det+.ligne::before,.liste li+li::before{content:"";position:absolute;top:0;left:62px;right:0;border-top:1px solid var(--trait)}
+.ico{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;color:#fff;flex:none}
+.ico svg{width:18px;height:18px}
+.c1{background:var(--c1)}.c2{background:var(--c2)}.c3{background:var(--c3)}.c4{background:var(--c4)}
+.chev{width:9px;height:9px;border-right:2.5px solid var(--texte-2);border-top:2.5px solid var(--texte-2);transform:rotate(45deg);opacity:.5}
+.chev{transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+details[open]>summary .chev{transform:rotate(135deg)}
+.ext{width:17px;height:17px;color:var(--texte-2)}
+.valeur{color:var(--texte-2);font-size:15px}
+.ligne-det{position:relative}.ligne-det>summary{list-style:none}.ligne-det>summary::-webkit-details-marker{display:none}
+.etapes{margin:0;padding:0 20px 16px 78px;color:var(--texte-2);font-size:15px}.etapes li{margin:4px 0}
+
+/* Envois et sorties */
+.liste li{position:relative;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px}
+.liste li>span:not(.mini):not(.jour):not(.apercu){flex:1;min-width:0;overflow-wrap:anywhere}
+.liste li small{display:block;color:var(--texte-2);font-size:14px}
+.liste li b.ok{color:var(--succes)}
+.liste .err,.err{color:var(--erreur)}
+.liste li button{flex:none;min-height:36px;padding:0 14px;border-radius:18px;border:0;background:var(--accent-clair);color:var(--accent);font:600 15px var(--police)}
+.liste.vide:empty{padding:22px 16px;text-align:center;color:var(--texte-2);font-size:15px}
+.liste.vide:empty::after{content:attr(data-vide)}
+.mini{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-clair);color:var(--accent);flex:none}
+.mini svg{width:20px;height:20px}
+.mini.fait{background:var(--succes);color:#fff}.mini.rate{background:var(--erreur);color:#fff}
+.apercu{width:40px;height:40px;border-radius:12px;background:var(--surface-2);flex:none;padding:5px}
+.apercu svg{width:100%;height:100%}
+.apercu path{fill:none;stroke-dasharray:1;animation:trace 1.4s cubic-bezier(.4,0,.2,1) both;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.mois{padding:10px 16px 6px;font-size:13px;font-weight:600;color:var(--texte-2);text-transform:capitalize;background:var(--surface-2)}
+.liste .mois::before{display:none}
+.jour{display:flex;flex-direction:column;align-items:center;justify-content:center;width:44px;height:48px;border-radius:12px;background:var(--accent-clair);color:var(--accent);flex:none;line-height:1}
+.jour b{font:700 20px var(--chiffres)}.jour i{font-style:normal;font-size:11px;text-transform:uppercase;margin-top:2px}
+.jour.fait{background:var(--succes);color:#fff}
+
+/* Progression */
+.barre{display:block;height:6px;background:var(--trait);border-radius:3px;overflow:hidden;margin-top:14px}
+.liste .barre{margin-top:6px;height:4px}
+.barre i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .2s linear}
+.msg{font-size:15px;margin:12px 0 0;min-height:1em;color:var(--texte-2)}
+.msg.err{color:var(--erreur)}
+.msg button{margin-top:10px}
+
+/* Champs, thèmes, pied */
+.champ{display:block;font-size:13px;color:var(--texte-2);margin:0 0 12px}
+.champ input{display:block;width:100%;margin-top:4px;min-height:44px;padding:0 12px;border:1px solid var(--trait);border-radius:10px;background:var(--surface-2);color:var(--texte);font:17px var(--police)}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.themes button{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:84px;padding:10px;border-radius:12px;border:2px solid transparent;background:var(--surface-2);color:var(--texte);font:500 14px var(--police)}
+.themes button i{width:40px;height:26px;border-radius:7px}
+.themes [data-theme="nuit"] i{background:linear-gradient(135deg,#0b1430,#3157d5)}
+.themes [data-theme="route"] i{background:linear-gradient(135deg,#0a2a1f,#14895a)}
+.themes [data-theme="signal"] i{background:linear-gradient(135deg,#2a1408,#d9580f)}
+.themes button[aria-checked="true"]{border-color:var(--accent)}
+.pied{text-align:center;color:var(--texte-2);font-size:13px;margin:28px 0 8px}
+
+/* Message en bas d'écran */
+.toast{position:fixed;transform:translateY(24px) scale(.96);left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:7;max-width:520px;margin:0 auto;
+  padding:12px 16px;border-radius:14px;background:var(--bandeau-1);color:#fff;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.25);
+  opacity:0;pointer-events:none;transition:opacity .22s,transform .45s cubic-bezier(.3,1.4,.5,1)}
+.toast.vu{opacity:1;transform:none}
+.toast.vu.err{animation:secoue .45s .1s}
+.toast.err{background:var(--erreur)}
+
+/* Barre d'onglets */
+.onglets{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);
+  padding:6px env(safe-area-inset-right) calc(6px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-top:1px solid var(--trait)}
+.onglets button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;border:0;background:none;color:var(--texte-2);font:500 11px var(--police);position:relative}
+.onglets button svg{width:25px;height:25px}
+.onglets button.active{color:var(--accent)}
+.curseur{position:absolute;top:0;left:env(safe-area-inset-left);width:calc((100% - env(safe-area-inset-left) - env(safe-area-inset-right))/4);height:3px;
+  display:flex;justify-content:center;pointer-events:none;transform:translateX(calc(var(--k,0)*100%));transition:transform .42s cubic-bezier(.3,1.35,.5,1)}
+.curseur::before{content:"";width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+
+@media (min-width:700px){
+  .vue.active#v-compteur{display:grid;grid-template-columns:1.05fr 1fr;gap:0 18px;align-items:start}
+  #v-compteur h1{grid-column:1/-1}
+  #v-compteur .heros{grid-row:2/6}
+  #v-compteur .sous:first-of-type{margin-top:0}
+}
+h1+.sous{color:rgba(255,255,255,.75);margin-top:0}
+#st-parcours{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== Mouvement ===== */
+/* Arrivée : le logo roule depuis la gauche, le nom suit */
+.marque img{animation:roule .8s cubic-bezier(.2,.9,.3,1.2) both}
+.marque span{animation:apparait .5s .35s both}
+.pastille{animation:apparait .5s .5s both}
+/* Changement d'onglet : le contenu glisse dans le sens de l'onglet choisi, cartes échelonnées */
+.vue.active>*{animation:entre .5s cubic-bezier(.2,.8,.2,1) both}
+.vue.active>:nth-child(2){animation-delay:.05s}.vue.active>:nth-child(3){animation-delay:.1s}
+.vue.active>:nth-child(4){animation-delay:.15s}.vue.active>:nth-child(5){animation-delay:.2s}
+.vue.active>:nth-child(6){animation-delay:.25s}.vue.active>:nth-child(n+7){animation-delay:.3s}
+.vue.active .tuile{animation:monte .5s cubic-bezier(.2,.8,.2,1) both}
+.vue.active .tuile:nth-child(1){animation-delay:.22s}.vue.active .tuile:nth-child(2){animation-delay:.28s}
+.vue.active .tuile:nth-child(3){animation-delay:.34s}.vue.active .tuile:nth-child(4){animation-delay:.40s}
+.vue.active .tuile .ico{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.vue.active .tuile:nth-child(1) .ico{animation-delay:.38s}.vue.active .tuile:nth-child(2) .ico{animation-delay:.44s}
+.vue.active .tuile:nth-child(3) .ico{animation-delay:.50s}.vue.active .tuile:nth-child(4) .ico{animation-delay:.56s}
+/* Appui : les boutons s'enfoncent et rebondissent */
+.pri,.sec,.tuile,.ligne,.themes button,.onglets button,.liste li button,.pastille{transition:transform .25s cubic-bezier(.3,1.6,.5,1),filter .15s,background-color .25s,color .25s,box-shadow .25s}
+.pri:active,.sec:active,.tuile:active,.themes button:active,.liste li button:active,.pastille:active{transform:scale(.96)}
+.ligne:active{transform:scale(.985)}
+.onglets button:active svg{transform:scale(.85)}
+.onglets button svg{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.onglets button.active svg{animation:saute .5s cubic-bezier(.3,1.6,.5,1)}
+/* Connexion : ondes pendant la recherche, puis éclat et icône qui saute */
+body[data-etat="recherche"] .point{background:var(--balise);animation:clignote 1s infinite}
+body[data-etat="recherche"] .ondes i{animation:onde 1.8s infinite ease-out}
+body[data-etat="recherche"] .ondes i:nth-child(2){animation-delay:.6s}
+body[data-etat="recherche"] .ondes i:nth-child(3){animation-delay:1.2s}
+body[data-etat="recherche"] .ondes svg{animation:respire 1.2s ease-in-out infinite}
+.ondes i{transition:inset .5s cubic-bezier(.3,1.5,.5,1),background-color .4s}
+.ondes::after{content:"";position:absolute;inset:12px;border-radius:50%;border:3px solid var(--accent);opacity:0;pointer-events:none}
+body[data-etat="connecte"] .ondes::after{animation:eclat .9s ease-out}
+body[data-etat="connecte"] .ondes svg{animation:pop .6s .1s cubic-bezier(.3,1.7,.5,1) both}
+body[data-etat="connecte"] .heros-titre,body[data-etat="connecte"] .heros-aide{animation:apparait .45s both}
+.point{position:relative}
+body[data-etat="connecte"] .point::after{content:"";position:absolute;inset:0;border-radius:50%;background:#3ddc84;animation:battement 2.4s ease-out infinite}
+/* Tableau de bord : les valeurs qui changent montent en place (les nombres défilent, voir app.js) */
+.stats dd.neuf{animation:monte .45s cubic-bezier(.2,.8,.2,1) both}
+/* Listes : chaque ligne arrive à son tour, le badge bascule au vert quand c'est fait */
+.liste li{animation:monte .4s cubic-bezier(.2,.8,.2,1) both}
+.liste li:nth-child(2){animation-delay:.05s}.liste li:nth-child(3){animation-delay:.1s}.liste li:nth-child(4){animation-delay:.15s}.liste li:nth-child(n+5){animation-delay:.2s}
+.jour.fait,.mini.fait{animation:bascule .6s cubic-bezier(.3,1.4,.5,1)}
+.mini.rate{animation:secoue .45s}
+.ok{display:inline-block;animation:pop .5s cubic-bezier(.3,1.7,.5,1) both}
+/* Progression : reflet qui court sur la barre */
+.barre i{background-image:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);background-size:220% 100%;animation:reflet 1.2s linear infinite}
+.msg.err{animation:secoue .45s}
+/* Détails dépliés, couleur choisie */
+details[open]>:not(summary){animation:monte .35s cubic-bezier(.2,.8,.2,1) both}
+.themes button[aria-checked="true"] i{animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
+
+@keyframes entre{from{opacity:0;transform:translate(var(--dx,0px),16px)}}
+@keyframes monte{from{opacity:0;transform:translateY(14px)}}
+@keyframes apparait{from{opacity:0}}
+@keyframes roule{from{opacity:0;transform:translateX(-46px) rotate(-8deg)}}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
+@keyframes saute{40%{transform:translateY(-5px) scale(1.12)}}
+@keyframes respire{50%{transform:scale(1.12)}}
+@keyframes eclat{0%{opacity:.8;transform:scale(.8)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes battement{0%{opacity:.6;transform:scale(1)}70%,100%{opacity:0;transform:scale(2.6)}}
+@keyframes bascule{0%{transform:rotateY(90deg) scale(.8)}100%{transform:none}}
+@keyframes secoue{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes reflet{from{background-position:120% 0}to{background-position:-120% 0}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes derive{to{transform:translate(-34px,18px) rotate(-3deg)}}
+@keyframes onde{from{transform:scale(.6);opacity:.9}to{transform:scale(1.7);opacity:0}}
+@keyframes clignote{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-group(*){animation:none!important;transition:none!important}}

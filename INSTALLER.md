@@ -1,0 +1,90 @@
+# Installer BikeNav Compagnon sur l'iPhone
+
+Deux façons d'avoir l'appli. Elles font la même chose : se connecter au compteur en
+Bluetooth, envoyer les traces GPX, récupérer les sorties, mettre à jour le compteur.
+
+## A. Le site dans Bluefy (le plus simple)
+
+Safari ne sait pas faire de Bluetooth. Le navigateur **Bluefy** (gratuit, App Store) sait le faire.
+
+1. Installe **Bluefy** depuis l'App Store.
+2. Dans Bluefy, ouvre l'adresse du site : **https://thisma667.github.io/bikenav-compagnon/**
+   (sans compteur BikeNav à portée : ajoute `?demo` à la fin pour un compteur simulé).
+3. Touche « Se connecter au compteur », choisis **BikeNav** dans la liste.
+4. La première fois, iOS demande un **code** : tape le code à 6 chiffres affiché sur l'écran
+   du compteur.
+
+Pour la retrouver vite : bouton de partage de Bluefy, puis ajout aux favoris.
+
+Le site se met à jour tout seul à chaque modification du dossier `www/` (tâche
+« Site Bluefy (GitHub Pages) » dans l'onglet Actions du dépôt).
+Les animations sont coupées si Réglages iOS ▸ Accessibilité ▸ Mouvement ▸ « Réduire les
+animations » est activé.
+
+## B. L'appli BikeNav (installée avec AltStore)
+
+Apple ne laisse installer une appli hors App Store qu'avec une signature. AltStore la fait
+avec ton identifiant Apple (gratuit). Il faut **un Mac** avec AltServer.
+
+### 1. Récupérer le fichier BikeNav.ipa
+
+GitHub compile l'appli tout seul à chaque modification du dépôt (tâche « Appli iPhone
+(ipa non signé) » dans l'onglet **Actions**, environ 15 minutes) et la publie.
+
+1. Sur l'iPhone, ouvre **https://github.com/thisma667/bikenav-compagnon/releases/latest**
+   dans Safari.
+2. Section **Assets**, touche **BikeNav.ipa** : le fichier va dans Fichiers ▸ Téléchargements.
+
+GitHub Actions est gratuit et illimité pour ce dépôt public.
+
+### 2. Installer AltStore (une seule fois)
+
+Le mode d'emploi officiel est sur <https://altstore.io> (rubrique AltStore Classic, macOS).
+En résumé :
+
+1. Sur le Mac, télécharge **AltServer** depuis altstore.io, copie-le dans *Applications*
+   et lance-le : une icône apparaît dans la barre des menus.
+2. Branche l'iPhone au Mac en USB, déverrouille-le, accepte « Faire confiance ».
+3. Dans le Finder, sélectionne l'iPhone et coche l'option qui l'affiche quand il est en
+   Wi-Fi (synchronisation Wi-Fi).
+4. Icône AltServer > **Install AltStore** > ton iPhone. Donne ton identifiant Apple.
+   Si AltServer demande d'installer un « Mail Plug-in », suis ses instructions.
+5. Sur l'iPhone : **Réglages > Général > VPN et gestion de l'appareil**, touche ton
+   identifiant Apple, puis **Faire confiance**.
+6. iOS 16 ou plus récent : **Réglages > Confidentialité et sécurité > Mode développeur**,
+   active-le (l'iPhone redémarre).
+
+### 3. Installer BikeNav
+
+1. Télécharge `BikeNav.ipa` sur l'iPhone (étape 1).
+2. Ouvre **AltStore**, onglet **My Apps**, bouton **+**, et choisis `BikeNav.ipa`.
+   Le Mac avec AltServer ouvert doit être sur le même Wi-Fi.
+3. Ouvre BikeNav. La première connexion au compteur demande l'accès Bluetooth (accepte),
+   puis le **code** à 6 chiffres affiché par le compteur.
+
+BikeNav se déclare auprès d'iOS pour les fichiers `.gpx` : il devrait apparaître dans le bouton de
+partage d'un fichier `.gpx` (Fichiers, Mail…). La prise en charge du fichier reçu par
+l'appli elle-même reste à vérifier sur l'iPhone.
+
+### 4. Les limites du compte Apple gratuit
+
+- **7 jours** : une appli signée avec un compte gratuit cesse de s'ouvrir au bout de 7 jours.
+  AltStore la renouvelle tout seul, **à condition que l'iPhone soit sur le même Wi-Fi que
+  le Mac et qu'AltServer y soit ouvert**. Le renouvellement en arrière-plan n'est pas
+  garanti : ouvre AltStore de temps en temps (onglet My Apps, **Refresh All**) quand tu
+  es chez toi.
+- **3 applis** : un compte gratuit permet au plus 3 applis installées de cette façon en
+  même temps. AltStore occupe normalement l'une de ces places.
+- Si l'appli a expiré, rien n'est perdu côté compteur : renouvelle-la dans AltStore, ou
+  utilise le site dans Bluefy en attendant.
+
+### Mettre à jour l'appli
+
+Télécharge le nouveau `BikeNav.ipa` (étape 1) et réinstalle-le par le **+** d'AltStore.
+
+## Prototype « Tracer » (cadrage du 26/11)
+
+`www/trace.html` : carte OpenFreeMap + itinéraire BRouter, à ouvrir à la main
+(https://thisma667.github.io/bikenav-compagnon/trace.html) dans Bluefy ou un navigateur. Touche la carte pour poser les points ;
+le calcul demande du réseau. L'envoi au compteur n'est pas encore branché.
+Carte : MapLibre GL JS 5.24.1 (`www/vendor/`, licence BSD-3, `LICENSE.txt`).
