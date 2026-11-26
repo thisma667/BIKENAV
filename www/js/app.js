@@ -1,6 +1,8 @@
 // BikeNav Compagnon : écrans et enchaînements. Bluetooth : transport.js ; protocole : smp.js.
 import { Smp } from './smp.js';
 import * as strava from './strava.js';
+import * as P from './parcours.js';
+import * as tracer from './tracer.js';
 
 const $ = id => document.getElementById(id);
 let smp = null, lien = null;
@@ -28,6 +30,7 @@ function aller(id) {
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   }
   window.scrollTo(0, 0);
+  if (id === 'v-parcours') afficherParcours();
   if (id === 'v-sorties') { if (!smp) exigerCompteur($('l-sorties')); else if (!$('l-sorties').querySelector('[aria-label]')) listerSorties(); }
 }
 for (const b of document.querySelectorAll('[data-aller]')) b.addEventListener('click', () => aller(b.dataset.aller));
@@ -79,19 +82,6 @@ async function majTableau() {
 }
 majTableau();
 
-// Aperçu du tracé d'un GPX (forme seulement, pour reconnaître le parcours)
-function apercu(texte) {
-  const pts = [...texte.matchAll(/lat="(-?[\d.]+)"\s+lon="(-?[\d.]+)"/g)].map(m => [+m[2], +m[1]]);
-  if (pts.length < 2) return ico('i-route');
-  const pas = Math.max(1, Math.floor(pts.length / 120)), p = pts.filter((_, i) => i % pas === 0);
-  const k = Math.cos(p[0][1] * Math.PI / 180);
-  const xs = p.map(q => q[0] * k), ys = p.map(q => -q[1]);
-  const x0 = Math.min(...xs), y0 = Math.min(...ys), e = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0) || 1;
-  const d = p.map((_, i) => `${i ? 'L' : 'M'}${(2 + 28 * (xs[i] - x0) / e).toFixed(1)} ${(2 + 28 * (ys[i] - y0) / e).toFixed(1)}`).join('');
-  // pathLength=1 : le tracé se dessine du départ à l'arrivée (voir .apercu path)
-  return `<span class="apercu" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="${d}"/></svg></span>`;
-}
-
 function exigerCompteur(el) {
   if (smp) return true;
   el.innerHTML = '<li><span>Compteur non connecté<small>Connecte-le d\'abord depuis l\'onglet Compteur.</small></span><button data-aller="v-compteur">Connecter</button></li>';
@@ -142,30 +132,93 @@ $('b-cnx').onclick = async () => {
   }
 };
 
-$('f-parcours').onchange = async ev => {
-  const ul = $('l-parcours');
-  if (!exigerCompteur(ul)) { ev.target.value = ''; return; }
-  if (ul.querySelector('[data-aller]')) ul.innerHTML = '';
-  for (const f of ev.target.files) {
-    const li = document.createElement('li'); ul.prepend(li);
-    const nom = nomSur(f.name);
-    if (!/\.(gpx|bncarte)$/.test(nom)) { li.innerHTML = `${ico('i-file', 'rate')}<span>${f.name}<small class="err">Seuls les .gpx et .bncarte sont acceptés</small></span>`; continue; }
-    const data = new Uint8Array(await f.arrayBuffer()), t0 = Date.now();
-    const vue = /\.gpx$/.test(nom) ? apercu(new TextDecoder().decode(data)) : ico('i-file');
-    li.innerHTML = `${vue}<span>${nom}<small>0 %</small><span class="barre"><i></i></span></span>`;
-    const sm = li.querySelector('small'), bar = li.querySelector('.barre i');
-    try {
-      await smp.envoyer('/BN:/' + nom, data, (o, n) => { sm.textContent = Math.round(100 * o / n) + ' % de ' + ko(n); bar.style.width = (100 * o / n) + '%'; });
-      li.innerHTML = `${vue}<span>${nom}<small><b class="ok">✓ Envoyé</b> · ${ko(data.length)} en ${((Date.now() - t0) / 1000).toFixed(1)} s</small></span>`;
-      if (/\.gpx$/.test(nom)) { memo.set('dernier', nom.replace(/\.gpx$/, '').replace(/[_-]+/g, ' ')); majTableau(); }
-      toast('Parcours envoyé au compteur');
-    } catch (e) {
-      const t = e.rc === 11 ? 'Refusé : sortie en cours ou nom non accepté' : e.message;
-      li.innerHTML = `${ico('i-file', 'rate')}<span>${nom}<small class="err">${t}</small></span>`;
-      toast(t, true);
-    }
+// ---------- Parcours : tracés dans l'appli, GPX importés, envoi au compteur ----------
+const GPXK = id => 'bikenav.gpx.' + id;      // texte original d'un GPX importé
+function gpxOriginal(id) { try { return localStorage.getItem(GPXK(id)); } catch { return null; } }
+
+function metaParcours(p) {
+  const s = P.SPORTS[p.sport];
+  return p.source === 'gpx' ? 'GPX importé' + (p.envoye ? ' · sur le compteur' : '')
+    : [s?.court, p.longueur ? P.km(p.longueur) : null, p.dplus != null ? p.dplus + ' m D+' : null].filter(Boolean).join(' · ') + (p.envoye ? ' · sur le compteur' : '');
+}
+
+function afficherParcours() {
+  const l = P.liste(), ul = $('l-mes');
+  // carte héros : le dernier parcours modifié
+  const h = l[0];
+  $('planif-carte').innerHTML = h ? P.vignette(h.coords, 'planif-trace') : '<span class="planif-vide"></span>';
+  $('planif-nom').textContent = h ? h.nom : 'Ton prochain parcours';
+  $('planif-meta').textContent = h ? metaParcours(h) : 'Trace-le ici, ou importe un GPX de Komoot.';
+  $('planif').classList.toggle('a-parcours', !!h);
+  ul.innerHTML = '';
+  for (const p of l) {
+    const li = document.createElement('li');
+    const s = P.SPORTS[p.sport];
+    li.innerHTML = `${P.vignette(p.coords)}<span><button class="lien-parcours" aria-label="Ouvrir ${p.nom.replace(/"/g, '')}">${p.nom}</button><small>${p.source === 'trace' && s ? `<svg class="mini-sport"><use href="#${s.ico}"/></svg>` : ''}${metaParcours(p)}</small></span>`;
+    const b = document.createElement('button'); b.textContent = 'Envoyer';
+    b.setAttribute('aria-label', 'Envoyer au compteur : ' + p.nom);
+    b.onclick = () => envoyerParcours(p, li);
+    li.append(b);
+    li.querySelector('.lien-parcours').onclick = () => tracer.ouvrir(p);
+    ul.append(li);
   }
-  ev.target.value = '';
+}
+
+async function envoyerFichier(nom, data, li, vue) {
+  const t0 = Date.now(), sm = li.querySelector('small');
+  try {
+    await smp.envoyer('/BN:/' + nom, data, (o, n) => {
+      sm.innerHTML = `${Math.round(100 * o / n)} % de ${ko(n)}<span class="barre"><i style="width:${100 * o / n}%"></i></span>`;
+    });
+    return { ok: true, s: ((Date.now() - t0) / 1000).toFixed(1) };
+  } catch (e) {
+    return { ok: false, t: e.rc === 11 ? 'Refusé : sortie en cours ou nom non accepté' : e.message };
+  }
+}
+
+async function envoyerParcours(p, li = null) {
+  if (!smp) { toast('Connecte d\'abord le compteur (onglet Compteur)', true); return; }
+  const nom = tracer.nomFichier(p.nom) + '.gpx';
+  const texte = (p.source === 'gpx' && gpxOriginal(p.id)) || P.versGpx(p.nom, p.coords);
+  const data = new TextEncoder().encode(texte);
+  const ligne = li || document.createElement('li');
+  if (!li) { ligne.innerHTML = `${P.vignette(p.coords)}<span>${nom}<small>0 %</small></span>`; $('l-parcours').prepend(ligne); }
+  const avant = ligne.querySelector('small').innerHTML; const b = ligne.querySelector('button'); if (b) b.disabled = true;
+  const r = await envoyerFichier(nom, data, ligne);
+  if (r.ok) {
+    P.marquerEnvoye(p.id); memo.set('dernier', p.nom); majTableau();
+    toast('Parcours envoyé au compteur');
+    if (li) afficherParcours(); else ligne.querySelector('small').innerHTML = `<b class="ok">✓ Envoyé</b> · ${ko(data.length)} en ${r.s} s`;
+  } else {
+    toast(r.t, true);
+    ligne.querySelector('small').innerHTML = li ? `${avant} · <b class="err">${r.t}</b>` : `<b class="err">${r.t}</b>`;
+    if (b) b.disabled = false;
+  }
+}
+
+$('b-tracer').onclick = () => tracer.ouvrir();
+tracer.init({ toast, envoyer: p => envoyerParcours(p), surChange: afficherParcours, surFermeture: afficherParcours });
+
+$('f-parcours').onchange = async ev => {
+  for (const f of ev.target.files) {
+    const nom = nomSur(f.name);
+    if (/\.gpx$/.test(nom)) {
+      const texte = await f.text(), g = P.lireGpx(texte);
+      if (g.coords.length < 2) { toast(f.name + ' : aucun tracé trouvé dans ce GPX', true); continue; }
+      const id = P.nouvelId();
+      P.enregistrer({ id, source: 'gpx', nom: g.nom || nom.replace(/\.gpx$/, '').replace(/[_-]+/g, ' '), sport: null, coords: P.alleger(g.coords), cree: Date.now() });
+      try { localStorage.setItem(GPXK(id), texte); } catch { /* trop gros : on renverra le tracé allégé */ }
+      toast('Ajouté à « Mes parcours »');
+    } else if (/\.bncarte$/.test(nom)) {
+      if (!smp) { toast('Connecte d\'abord le compteur pour envoyer une carte', true); continue; }
+      const li = document.createElement('li'); $('l-parcours').prepend(li);
+      li.innerHTML = `${ico('i-chip')}<span>${nom}<small>0 %</small></span>`;
+      const data = new Uint8Array(await f.arrayBuffer()), r = await envoyerFichier(nom, data, li);
+      li.querySelector('small').innerHTML = r.ok ? `<b class="ok">✓ Carte envoyée</b> · ${ko(data.length)} en ${r.s} s` : `<b class="err">${r.t}</b>`;
+      toast(r.ok ? 'Carte envoyée au compteur' : r.t, !r.ok);
+    } else toast(f.name + ' : seuls les .gpx et .bncarte sont acceptés', true);
+  }
+  ev.target.value = ''; afficherParcours();
 };
 
 async function listerSorties() {
@@ -267,4 +320,13 @@ async function verifierEssai() {
     b.onclick = async () => { try { await smp.confirmer(im.hash); msg(m, 'Version ' + im.version + ' validée.'); } catch (e) { msg(m, e.message, true); } };
     m.append(b);
   } catch { /* groupe image absent (simulation) */ }
+}
+
+// Adresse directe de l'écran Tracer : index.html?tracer[&pts=lon,lat;lon,lat][&sport=gravel]
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('tracer')) {
+    if (q.get('sport')) try { localStorage.setItem('bikenav.sport', q.get('sport')); } catch { /* */ }
+    aller('v-parcours'); tracer.ouvrir(null, q.get('pts'));
+  }
 }

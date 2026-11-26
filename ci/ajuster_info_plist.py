@@ -2,6 +2,8 @@
 """Complète l'Info.plist de l'appli iOS générée par Capacitor (utilisé par la CI).
 
 - NSBluetoothAlwaysUsageDescription : texte affiché par iOS à la demande d'accès Bluetooth ;
+- NSLocationWhenInUseUsageDescription : position pour le départ d'un itinéraire ;
+- CFBundleShortVersionString : version de package.json ;
 - CFBundleDocumentTypes + UTImportedTypeDeclarations : l'appli apparaît dans la feuille
   de partage / « Ouvrir dans… » pour les fichiers .gpx (copiés dans l'appli, pas ouverts
   sur place).
@@ -9,8 +11,15 @@
 Idempotent : relancer le script ne duplique rien.
 Usage : python3 ajuster_info_plist.py ios/App/App/Info.plist
 """
+import json
+import os
 import plistlib
 import sys
+
+try:
+    VERSION = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'package.json')))['version']
+except (OSError, KeyError, ValueError):
+    VERSION = None
 
 UTI_GPX = 'com.topografix.gpx'
 
@@ -37,7 +46,11 @@ def ajuster(chemin):
         pl = plistlib.load(f)
 
     pl['NSBluetoothAlwaysUsageDescription'] = 'BikeNav se connecte à ton compteur en Bluetooth.'
+    pl['NSLocationWhenInUseUsageDescription'] = 'BikeNav utilise ta position pour placer le départ de l\'itinéraire.'
     pl['LSSupportsOpeningDocumentsInPlace'] = False
+    # version affichée de l'appli (Réglages iOS, AltStore) : celle de package.json
+    if VERSION:
+        pl['CFBundleShortVersionString'] = VERSION
 
     docs = [d for d in pl.get('CFBundleDocumentTypes', [])
             if UTI_GPX not in d.get('LSItemContentTypes', [])]

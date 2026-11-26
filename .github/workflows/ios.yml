@@ -64,6 +64,8 @@ jobs:
           python3 ci/ajuster_info_plist.py ios/App/App/Info.plist
           plutil -lint ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c 'Print :NSBluetoothAlwaysUsageDescription' ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :NSLocationWhenInUseUsageDescription' ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes' ios/App/App/Info.plist
 
       - name: Compilation (archive Release, sans signature)

@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0e1a3a">
 <title>BikeNav</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tracer.css">
 </head>
 <body data-etat="off">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -22,6 +23,25 @@
     <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path class="trace" d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a1 1 0 00-1 1v16a1 1 0 001 1h10a1 1 0 001-1V7l-4-4zm0 0v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-s-route" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6.5l3 7.5M9 9l3.5 7.5h6M8 6.5h2.5"/><path d="M15.5 9c2 0 2.5-1 2.5-2.5h2c0 1.2-.4 2-1.4 2.3"/></g></symbol>
+    <symbol id="i-s-gravel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6.5l3 7.5M9 9l3.5 7.5h6M8 6.5h2.5"/><path d="M15.5 9h3"/><path d="M1.5 22.5h1.5M8 22.5h1M11.5 22.5h1.5M15.5 22.5h1M21 22.5h1.5" stroke-width="2.2"/></g></symbol>
+    <symbol id="i-s-vtt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6.5l3 7.5M9 9l3.5 7.5h6M8 6.5h2.5"/><path d="M15.5 9h3"/><path d="M13 5.5l2.5-3.5 2.2 2.6 1.3-1.4 2.5 2.3"/></g></symbol>
+    <symbol id="i-s-velo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6.5l3 7.5M9 9l3.5 7.5h6M8 6.5h2.5"/><path d="M15.5 9h3"/><path d="M2.5 9.5h5v3h-5z"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></g></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></g></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 4L4 9l5 5M4 9h10a6 6 0 010 12h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M20 6H9a5 5 0 000 10h1M7 21l-3-3 3-3M4 18h11a5 5 0 000-10h-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></symbol>
+    <symbol id="i-aller" viewBox="0 0 24 24"><path d="M4 8h14m-3-3l3 3-3 3M20 16H6m3-3l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m0 0L7 8m5-5l5 5M5 12v7a1 1 0 001 1h12a1 1 0 001-1v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7-8-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><circle cx="12" cy="10" r="2.2" fill="currentColor"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/></symbol>
   </defs>
 </svg>
 
@@ -59,16 +79,27 @@
   <!-- Parcours -->
   <section class="vue" id="v-parcours" aria-labelledby="t-parcours">
     <h1 id="t-parcours">Parcours</h1>
-    <div class="groupe pad">
-      <p class="aide">Exporte ton itinéraire Komoot en GPX (avec sa carte .bncarte de même nom), puis envoie-le au compteur. Pas pendant une sortie.</p>
-      <label class="pri fichier"><svg><use href="#i-up"/></svg>Choisir des fichiers<input id="f-parcours" type="file" accept=".gpx,.bncarte,application/gpx+xml,application/octet-stream" multiple></label>
+    <div class="planif" id="planif">
+      <div class="planif-carte" id="planif-carte" aria-hidden="true"></div>
+      <div class="planif-texte">
+        <p class="planif-nom" id="planif-nom">Ton prochain parcours</p>
+        <p class="planif-meta" id="planif-meta">Trace-le ici, ou importe un GPX de Komoot.</p>
+      </div>
+      <div class="planif-actions">
+        <button id="b-tracer" class="pri"><svg><use href="#i-pin"/></svg>Tracer un itinéraire</button>
+        <label class="sec fichier"><svg><use href="#i-plus"/></svg>Importer<input id="f-parcours" type="file" accept=".gpx,.bncarte,application/gpx+xml,application/octet-stream" multiple></label>
+      </div>
     </div>
-    <ul id="l-parcours" class="groupe liste vide" aria-live="polite" data-vide="Aucun envoi pour l'instant"></ul>
+    <h2 class="sous">Mes parcours</h2>
+    <ul id="l-mes" class="groupe liste vide" aria-live="polite" data-vide="Aucun parcours enregistré pour l'instant"></ul>
+    <ul id="l-parcours" class="groupe liste envois" aria-live="polite"></ul>
     <h2 class="sous">Liens utiles</h2>
     <div class="groupe">
       <a class="ligne" href="https://www.komoot.com/fr-fr/plan" target="_blank" rel="noopener"><span class="ico c1"><svg><use href="#i-route"/></svg></span><span>Préparer un itinéraire sur Komoot</span><svg class="ext"><use href="#i-ext"/></svg></a>
       <details class="ligne-det"><summary class="ligne"><span class="ico c4"><svg><use href="#i-file"/></svg></span><span>Exporter un GPX depuis Komoot</span><span class="chev"></span></summary>
-        <ol class="etapes"><li>Ouvre l'itinéraire dans Komoot.</li><li>« … » ▸ <b>Télécharger le fichier GPX</b>.</li><li>Reviens ici et choisis le fichier dans « Téléchargements ».</li></ol></details>
+        <ol class="etapes"><li>Ouvre l'itinéraire dans Komoot.</li><li>« … » ▸ <b>Télécharger le fichier GPX</b>.</li><li>Reviens ici, touche <b>Importer</b> et choisis le fichier dans « Téléchargements ».</li></ol></details>
+      <details class="ligne-det"><summary class="ligne"><span class="ico c3"><svg><use href="#i-chip"/></svg></span><span>Carte du compteur (.bncarte)</span><span class="chev"></span></summary>
+        <ol class="etapes"><li>Construite sur le Mac avec l'outil de carte, même nom que le GPX.</li><li>Touche <b>Importer</b> et choisis le fichier : il part directement au compteur.</li></ol></details>
     </div>
   </section>
 
@@ -111,9 +142,71 @@
         <button role="radio" data-theme="signal" aria-checked="false"><i></i>Signal</button>
       </div>
     </div>
-    <p class="pied">BikeNav Compagnon 0.4.0</p>
+    <p class="pied">BikeNav Compagnon 0.5.0</p>
   </section>
 </main>
+
+<!-- Tracer un itinéraire (plein écran) -->
+<section id="tracer" class="tracer" hidden aria-label="Tracer un itinéraire">
+  <header class="t-haut">
+    <button id="t-retour" class="t-rond" aria-label="Fermer et revenir aux parcours"><svg><use href="#i-back"/></svg></button>
+    <div class="t-cherche" role="search">
+      <svg><use href="#i-search"/></svg>
+      <input id="t-q" type="search" placeholder="Lieu ou adresse" autocomplete="off" enterkeyhint="search" aria-label="Rechercher un lieu ou une adresse" aria-controls="t-res" aria-expanded="false">
+      <ul id="t-res" class="t-res" role="listbox" hidden></ul>
+    </div>
+  </header>
+  <div class="t-sports" role="radiogroup" aria-label="Type de vélo">
+    <button role="radio" data-sport="route" aria-checked="true"><svg><use href="#i-s-route"/></svg><span>Route</span></button>
+    <button role="radio" data-sport="gravel" aria-checked="false"><svg><use href="#i-s-gravel"/></svg><span>Gravel</span></button>
+    <button role="radio" data-sport="vtt" aria-checked="false"><svg><use href="#i-s-vtt"/></svg><span>VTT</span></button>
+    <button role="radio" data-sport="velo" aria-checked="false"><svg><use href="#i-s-velo"/></svg><span>Vélo</span></button>
+  </div>
+  <div id="t-carte" class="t-carte" aria-label="Carte : touche pour ajouter une étape"></div>
+  <div class="t-outils">
+    <button id="t-fond" aria-label="Choisir le fond de carte" aria-expanded="false"><svg><use href="#i-layers"/></svg></button>
+    <button id="t-moi" aria-label="Partir de ma position"><svg><use href="#i-locate"/></svg></button>
+    <button id="t-annuler" aria-label="Retirer la dernière étape"><svg><use href="#i-undo"/></svg></button>
+  </div>
+  <div id="t-fonds" class="t-fonds" role="radiogroup" aria-label="Fond de carte" hidden>
+    <button role="radio" data-fond="openfreemap" aria-checked="true"><i class="ap-ofm"></i><b>OpenFreeMap</b><small>routes hiérarchisées</small></button>
+    <button role="radio" data-fond="maptoolkit" aria-checked="false"><i class="ap-mtk"></i><b>Maptoolkit</b><small>forêts, rivières, n° de route</small></button>
+  </div>
+  <section class="t-fiche" id="t-fiche" data-etat="replie" aria-label="Détail de l'itinéraire">
+    <button class="t-poignee" id="t-poignee" aria-label="Afficher le détail" aria-expanded="false"><i></i></button>
+    <p id="t-aide" class="t-aide" aria-live="polite"></p>
+    <dl class="stats compacte">
+      <div><dt>Distance</dt><dd id="t-dist">—</dd></div>
+      <div><dt>Dénivelé +</dt><dd id="t-dplus">—</dd></div>
+      <div><dt>Durée</dt><dd id="t-duree">—</dd></div>
+    </dl>
+    <div class="t-detail" id="t-detail">
+      <label class="champ t-nom">Nom<input id="t-nom" maxlength="60" autocomplete="off"></label>
+      <h3>Profil</h3>
+      <div class="profil-alt" id="t-profil" role="img" aria-label="Profil d'altitude"><svg id="t-alt" preserveAspectRatio="none"></svg><span class="bulle" id="t-bulle"></span></div>
+      <ul class="t-legende" aria-label="Pentes"><li><i class="p0"></i>&lt; 3 %</li><li><i class="p1"></i>3 à 6 %</li><li><i class="p2"></i>6 à 10 %</li><li><i class="p3"></i>&gt; 10 %</li></ul>
+      <h3>Revêtements</h3>
+      <div class="rep-barre" id="t-surf"></div><ul class="rep" id="t-surf-l"></ul>
+      <h3>Types de voie</h3>
+      <div class="rep-barre" id="t-voie"></div><ul class="rep" id="t-voie-l"></ul>
+      <h3>Étapes</h3>
+      <ol class="t-etapes" id="t-etapes"></ol>
+      <div class="t-options">
+        <button id="t-boucle"><svg><use href="#i-loop"/></svg>Boucle</button>
+        <button id="t-aller"><svg><use href="#i-aller"/></svg>Aller-retour</button>
+        <button id="t-inverser"><svg><use href="#i-swap"/></svg>Inverser</button>
+        <button id="t-gpx"><svg><use href="#i-share"/></svg>Exporter GPX</button>
+      </div>
+      <label class="t-bascule"><input type="checkbox" id="t-calme"><span>Éviter les routes fréquentées</span></label>
+      <p class="source">Distance, dénivelé, durée, revêtements et types de voie : calculés par BRouter d'après OpenStreetMap. Recherche : Photon (Komoot).</p>
+      <button id="t-suppr" class="t-suppr" hidden><svg><use href="#i-trash"/></svg>Supprimer ce parcours</button>
+    </div>
+    <div class="actions">
+      <button id="t-enreg" class="sec"><svg><use href="#i-save"/></svg>Enregistrer</button>
+      <button id="t-envoyer" class="pri"><svg><use href="#i-send"/></svg>Envoyer au compteur</button>
+    </div>
+  </section>
+</section>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <nav class="onglets" aria-label="Sections">

@@ -2,8 +2,8 @@
 
 Appli iPhone du compteur vélo **BikeNav** (firmware maison pour le Magene C406 Pro) :
 connexion Bluetooth au compteur, envoi des parcours GPX, récupération des sorties
-(enregistrement ou envoi vers Strava), mise à jour du firmware, et bientôt tracé
-d'itinéraire.
+(enregistrement ou envoi vers Strava), mise à jour du firmware, et tracé d'itinéraire
+(types de vélo, recherche d'adresse, revêtements, parcours enregistrés).
 
 - **Site pour le navigateur Bluefy** : https://thisma667.github.io/BIKENAV/
   (compteur simulé : ajouter `?demo`)
@@ -31,6 +31,14 @@ téléphone et y restent.
 - `test/test_smp_udp.mjs` : banc contre le firmware BikeNav simulé (dépôt du firmware,
   non public).
 
-Carte du prototype de tracé : MapLibre GL JS (`www/vendor/`, licence dans
+Carte du tracé : MapLibre GL JS (`www/vendor/`, licence dans
 `www/vendor/LICENSE.txt`), fond OpenFreeMap, données © contributeurs OpenStreetMap,
-itinéraires BRouter.
+itinéraires BRouter, recherche de lieux Photon (Komoot).
+
+## Versions
+
+- **0.5.0** (26/11/2026) : page Parcours refaite (carte du dernier parcours, « Mes parcours »),
+  écran Tracer intégré : types de vélo Route / Gravel / VTT / Vélo, recherche de lieux,
+  position, étapes nommées, boucle, aller-retour, inverser, profil coloré par la pente,
+  revêtements et types de voie, durée, deux fonds de carte, enregistrer, envoyer au compteur.
+- **0.4.0** (26/11/2026) : animations ; thème « cartographie de nuit » (0.3.0).

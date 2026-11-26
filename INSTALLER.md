@@ -82,9 +82,20 @@ l'appli elle-même reste à vérifier sur l'iPhone.
 
 Télécharge le nouveau `BikeNav.ipa` (étape 1) et réinstalle-le par le **+** d'AltStore.
 
-## Prototype « Tracer » (cadrage du 26/11)
+## Tracer un itinéraire (onglet Parcours)
 
-`www/trace.html` : carte OpenFreeMap + itinéraire BRouter, à ouvrir à la main
-(https://thisma667.github.io/BIKENAV/trace.html) dans Bluefy ou un navigateur. Touche la carte pour poser les points ;
-le calcul demande du réseau. L'envoi au compteur n'est pas encore branché.
-Carte : MapLibre GL JS 5.24.1 (`www/vendor/`, licence BSD-3, `LICENSE.txt`).
+1. Onglet **Parcours** ▸ **Tracer un itinéraire**.
+2. Choisis le type de vélo en haut : **Route**, **Gravel**, **VTT** ou **Vélo**.
+3. Pose le départ : touche la carte, cherche un lieu ou une adresse, ou touche le bouton
+   de position (iOS demande l'autorisation la première fois).
+4. Touche la carte pour chaque étape ; glisse un repère pour corriger. **Boucle**,
+   **Aller-retour** et **Inverser** sont dans le détail (tire la poignée vers le haut).
+5. **Enregistrer** garde le parcours dans « Mes parcours » ; **Envoyer au compteur** l'envoie
+   en GPX (compteur connecté, pas pendant une sortie).
+
+Distance, dénivelé, durée, revêtements et types de voie sont ceux calculés par BRouter.
+Un GPX importé de Komoot garde ses propres chiffres (ceux de Komoot) : l'appli n'en affiche pas.
+Le tracé demande du réseau (carte, calcul, recherche) ; les parcours enregistrés restent
+consultables et envoyables sans réseau.
+Sources : carte OpenFreeMap (style Liberty) ou Maptoolkit, données © contributeurs
+OpenStreetMap ; itinéraires BRouter ; recherche Photon (Komoot).

@@ -22,6 +22,7 @@
   :root{--fond:#070b18;--surface:#121a2e;--surface-2:#1a2440;--texte:#eef1f8;--texte-2:#9aa3b8;--trait:rgba(238,241,248,.12);--accent-clair:rgba(255,255,255,.08);--ombre:none}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html{background:var(--fond)}
 body{margin:0;color:var(--texte);font:17px/1.35 var(--police);-webkit-font-smoothing:antialiased;
   padding:0 env(safe-area-inset-right) calc(88px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
