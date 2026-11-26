@@ -37,6 +37,9 @@ itinéraires BRouter, recherche de lieux Photon (Komoot).
 
 ## Versions
 
+- **0.5.1** (26/11/2026) : finitions du tracé — palette plus sobre (encre de nuit, revêtements et types de voie
+  navy / ocre / sarcelle / prune, pentes en dégradé terre), trait d'itinéraire fin, repères discrets, Maptoolkit
+  (détaillée) par défaut, carte héros sur vraie carte teintée nuit avec profil d'altitude.
 - **0.5.0** (26/11/2026) : page Parcours refaite (carte du dernier parcours, « Mes parcours »),
   écran Tracer intégré : types de vélo Route / Gravel / VTT / Vélo, recherche de lieux,
   position, étapes nommées, boucle, aller-retour, inverser, profil coloré par la pente,

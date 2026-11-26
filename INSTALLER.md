@@ -97,5 +97,5 @@ Distance, dénivelé, durée, revêtements et types de voie sont ceux calculés 
 Un GPX importé de Komoot garde ses propres chiffres (ceux de Komoot) : l'appli n'en affiche pas.
 Le tracé demande du réseau (carte, calcul, recherche) ; les parcours enregistrés restent
 consultables et envoyables sans réseau.
-Sources : carte OpenFreeMap (style Liberty) ou Maptoolkit, données © contributeurs
+Sources : carte Maptoolkit (par défaut) ou OpenFreeMap (style Liberty), données © contributeurs
 OpenStreetMap ; itinéraires BRouter ; recherche Photon (Komoot).

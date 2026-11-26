@@ -93,13 +93,16 @@ export const km = m => m < 100 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 1
 export const pourcent = (x, tot) => { const p = 100 * x / tot; return p > 0 && p < 1 ? '< 1 %' : Math.round(p) + ' %'; };
 export const duree = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; };
 
-// Petite vignette SVG de la forme du parcours
+// Petite vignette SVG de la forme du parcours : trait fin, départ (anneau) et arrivée (point)
 export function vignette(coords, cls = 'apercu') {
   if (!coords || coords.length < 2) return `<span class="${cls} vide" aria-hidden="true"></span>`;
-  const pas = Math.max(1, Math.floor(coords.length / 160)), p = coords.filter((_, i) => i % pas === 0);
+  const pas = Math.max(1, Math.floor(coords.length / 160)), p = coords.filter((_, i) => i % pas === 0 || i === coords.length - 1);
   const k = Math.cos(p[0][1] * Math.PI / 180), xs = p.map(q => q[0] * k), ys = p.map(q => -q[1]);
   const x0 = Math.min(...xs), y0 = Math.min(...ys), e = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0) || 1;
-  const ox = (1 - (Math.max(...xs) - x0) / e) * 14, oy = (1 - (Math.max(...ys) - y0) / e) * 14;
-  const d = p.map((_, i) => `${i ? 'L' : 'M'}${(2 + ox + 28 * (xs[i] - x0) / e).toFixed(1)} ${(2 + oy + 28 * (ys[i] - y0) / e).toFixed(1)}`).join('');
-  return `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="${d}"/></svg></span>`;
+  const ox = (1 - (Math.max(...xs) - x0) / e) * 12, oy = (1 - (Math.max(...ys) - y0) / e) * 12;
+  const X = i => (4 + ox + 24 * (xs[i] - x0) / e).toFixed(1), Y = i => (4 + oy + 24 * (ys[i] - y0) / e).toFixed(1);
+  const d = p.map((_, i) => `${i ? 'L' : 'M'}${X(i)} ${Y(i)}`).join('');
+  const n = p.length - 1, boucle = Math.hypot(xs[0] - xs[n], ys[0] - ys[n]) < e * .04;
+  return `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="${d}"/>` +
+    (boucle ? '' : `<circle class="v-fin" cx="${X(n)}" cy="${Y(n)}" r="1.9"/>`) + `<circle class="v-dep" cx="${X(0)}" cy="${Y(0)}" r="1.9"/></svg></span>`;
 }

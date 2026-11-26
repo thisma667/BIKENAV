@@ -142,11 +142,76 @@ function metaParcours(p) {
     : [s?.court, p.longueur ? P.km(p.longueur) : null, p.dplus != null ? p.dplus + ' m D+' : null].filter(Boolean).join(' · ') + (p.envoye ? ' · sur le compteur' : '');
 }
 
+// Carte héros : vraie carte (Maptoolkit, teintée nuit) sous le tracé dessiné en SVG,
+// profil d'altitude en pied. Sans réseau : le tracé seul, sur le fond de nuit.
+let herosMap = null, herosP = null;
+function herosDessin() {
+  const p = herosP, svg = $('planif-svg'), pr = $('planif-profil'), box = $('planif-carte').getBoundingClientRect();
+  const W = Math.round(box.width), H = Math.round(box.height);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!p) {
+    svg.innerHTML = `<path class="h-attente" d="M${W * .2} ${H * .62} C ${W * .35} ${H * .2}, ${W * .5} ${H * .8}, ${W * .62} ${H * .42} S ${W * .78} ${H * .3}, ${W * .82} ${H * .5}"/>` +
+      `<circle class="h-dep" cx="${W * .2}" cy="${H * .62}" r="5"/><circle class="h-fin" cx="${W * .82}" cy="${H * .5}" r="5"/>`;
+    pr.innerHTML = ''; return;
+  }
+  const c = p.coords, pas = Math.max(1, Math.floor(c.length / 400)), q = c.filter((_, i) => i % pas === 0 || i === c.length - 1);
+  let proj;
+  if (herosMap) proj = ll => { const o = herosMap.project([ll[0], ll[1]]); return [o.x, o.y]; };
+  else {    // projection maison, cadrée dans la zone au-dessus du profil
+    const k = Math.cos(q[0][1] * Math.PI / 180), xs = q.map(v => v[0] * k), ys = q.map(v => -v[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const e = Math.min((W - 56) / ((x1 - x0) || 1e-9), (H - 92) / ((y1 - y0) || 1e-9));
+    const ox = (W - (x1 - x0) * e) / 2, oy = 24 + (H - 92 - (y1 - y0) * e) / 2;
+    proj = ll => [ox + (ll[0] * k - x0) * e, oy + (-ll[1] - y0) * e];
+  }
+  const pts = q.map(proj), d = pts.map((v, i) => `${i ? 'L' : 'M'}${v[0].toFixed(1)} ${v[1].toFixed(1)}`).join('');
+  const a = pts[0], b = pts.at(-1), boucle = Math.hypot(a[0] - b[0], a[1] - b[1]) < 8;
+  const nomDep = p.pts?.[0]?.nom, nomFin = !boucle && p.pts?.length > 1 ? p.pts.at(-1).nom : null;
+  const etiq = (v, t, cls) => t ? `<text class="h-nom ${cls}" x="${v[0] + (v[0] > W * .6 ? -10 : 10)}" y="${v[1] - 9}" text-anchor="${v[0] > W * .6 ? 'end' : 'start'}">${t.replace(/[<&]/g, '')}</text>` : '';
+  svg.innerHTML = `<path class="h-halo" d="${d}"/><path class="h-trace" pathLength="1" d="${d}"/>` +
+    (boucle ? '' : `<circle class="h-fin" cx="${b[0]}" cy="${b[1]}" r="4.5"/>`) + `<circle class="h-dep" cx="${a[0]}" cy="${a[1]}" r="5"/>` +
+    etiq(a, nomDep, 'dep') + etiq(b, nomFin, 'fin');
+  // profil d'altitude en pied de carte
+  if (c[0].length > 2) {
+    const z = q.map(v => v[2]), z0 = Math.min(...z), e = Math.max(Math.max(...z) - z0, 30), n = q.length - 1;
+    const l = q.map((v, i) => `${(i / n * 300).toFixed(1)},${(40 - (z[i] - z0) / e * 30).toFixed(1)}`).join(' ');
+    pr.setAttribute('viewBox', '0 0 300 42'); pr.innerHTML = `<polygon points="0,42 ${l} 300,42"/><polyline points="${l}"/>`;
+  } else pr.innerHTML = '';
+}
+async function heros(p) {
+  herosP = p;
+  $('planif').classList.toggle('a-parcours', !!p);
+  if (!p) { herosDessin(); return; }
+  try {
+    await tracer.chargerMapLibre();
+    if (!herosMap) {
+      herosMap = new maplibregl.Map({ container: 'planif-fond', style: 'https://styles.maptoolkit.org/summer.json', interactive: false, attributionControl: false, fadeDuration: 0 });
+      herosMap.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
+      herosMap.on('moveend', herosDessin);
+      // une tuile ou une police manquante ne doit pas faire échouer la carte : on attend « load », 10 s au plus
+      await new Promise((ok, ko) => { herosMap.once('load', ok); setTimeout(() => ko(new Error('délai')), 10000); });
+      document.querySelector('#planif-fond .maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+      // fond épuré : seuls les noms de localités restent (ni pays, ni parcs, ni numéros de route, ni lieux-dits)
+      for (const l of herosMap.getStyle().layers) {
+        if (l.type !== 'symbol') continue;
+        if (!/^place_point_label_rank_[2-5]$/.test(l.id)) herosMap.setLayoutProperty(l.id, 'visibility', 'none');
+        else herosMap.setFilter(l.id, ['all', l.filter, ['!', ['in', ['get', 'category'], ['literal', ['country', 'state', 'region', 'national_park', 'protected_area', 'nature_reserve', 'park']]]]]);
+      }
+    }
+    herosMap.resize();
+    const b = new maplibregl.LngLatBounds(); p.coords.forEach(c => b.extend([c[0], c[1]]));
+    herosMap.fitBounds(b, { padding: { top: 30, bottom: 62, left: 34, right: 34 }, duration: 0, maxZoom: 14 });
+    $('planif').classList.add('avec-carte');
+  } catch { herosMap?.remove(); herosMap = null; $('planif').classList.remove('avec-carte'); }
+  herosDessin();
+}
+addEventListener('resize', () => { if ($('v-parcours').classList.contains('active')) heros(herosP); });
+
 function afficherParcours() {
   const l = P.liste(), ul = $('l-mes');
   // carte héros : le dernier parcours modifié
   const h = l[0];
-  $('planif-carte').innerHTML = h ? P.vignette(h.coords, 'planif-trace') : '<span class="planif-vide"></span>';
+  heros(h);
   $('planif-nom').textContent = h ? h.nom : 'Ton prochain parcours';
   $('planif-meta').textContent = h ? metaParcours(h) : 'Trace-le ici, ou importe un GPX de Komoot.';
   $('planif').classList.toggle('a-parcours', !!h);

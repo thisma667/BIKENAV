@@ -80,7 +80,7 @@
   <section class="vue" id="v-parcours" aria-labelledby="t-parcours">
     <h1 id="t-parcours">Parcours</h1>
     <div class="planif" id="planif">
-      <div class="planif-carte" id="planif-carte" aria-hidden="true"></div>
+      <div class="planif-carte" id="planif-carte" aria-hidden="true"><div class="planif-fond" id="planif-fond"></div><svg class="planif-svg" id="planif-svg"></svg><svg class="planif-profil" id="planif-profil" preserveAspectRatio="none"></svg></div>
       <div class="planif-texte">
         <p class="planif-nom" id="planif-nom">Ton prochain parcours</p>
         <p class="planif-meta" id="planif-meta">Trace-le ici, ou importe un GPX de Komoot.</p>
@@ -142,7 +142,7 @@
         <button role="radio" data-theme="signal" aria-checked="false"><i></i>Signal</button>
       </div>
     </div>
-    <p class="pied">BikeNav Compagnon 0.5.0</p>
+    <p class="pied">BikeNav Compagnon 0.5.1</p>
   </section>
 </main>
 
@@ -169,8 +169,8 @@
     <button id="t-annuler" aria-label="Retirer la dernière étape"><svg><use href="#i-undo"/></svg></button>
   </div>
   <div id="t-fonds" class="t-fonds" role="radiogroup" aria-label="Fond de carte" hidden>
-    <button role="radio" data-fond="openfreemap" aria-checked="true"><i class="ap-ofm"></i><b>OpenFreeMap</b><small>routes hiérarchisées</small></button>
-    <button role="radio" data-fond="maptoolkit" aria-checked="false"><i class="ap-mtk"></i><b>Maptoolkit</b><small>forêts, rivières, n° de route</small></button>
+    <button role="radio" data-fond="maptoolkit" aria-checked="true"><i class="ap-mtk"></i><b>Maptoolkit</b><small>détaillée : sentiers, forêts, relief</small></button>
+    <button role="radio" data-fond="openfreemap" aria-checked="false"><i class="ap-ofm"></i><b>OpenFreeMap</b><small>routes hiérarchisées</small></button>
   </div>
   <section class="t-fiche" id="t-fiche" data-etat="replie" aria-label="Détail de l'itinéraire">
     <button class="t-poignee" id="t-poignee" aria-label="Afficher le détail" aria-expanded="false"><i></i></button>

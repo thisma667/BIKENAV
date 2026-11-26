@@ -6,13 +6,12 @@ import * as P from './parcours.js';
 
 const $ = id => document.getElementById(id);
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
-const sombre = matchMedia('(prefers-color-scheme: dark)');
 const paysage = matchMedia('(orientation: landscape) and (max-height: 600px)');
 const BROUTER = 'https://brouter.de/brouter';
 const PHOTON = 'https://photon.komoot.io';
 const FONDS = {
-  openfreemap: () => 'https://tiles.openfreemap.org/styles/' + (sombre.matches ? 'dark' : 'liberty'),
-  maptoolkit: () => 'https://styles.maptoolkit.org/summer.json',
+  maptoolkit: () => 'https://styles.maptoolkit.org/summer.json',      // détaillée (choix du 26/11), par défaut
+  openfreemap: () => 'https://tiles.openfreemap.org/styles/liberty',
 };
 const memo = { get: k => { try { return localStorage.getItem('bikenav.' + k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem('bikenav.' + k, v); } catch { /* stockage indisponible */ } } };
@@ -26,7 +25,7 @@ const E = {   // état de l'écran
 let reperes = [], requete = null;
 
 // ---------- chargement de MapLibre (une seule fois) ----------
-function chargerMapLibre() {
+export function chargerMapLibre() {
   if (window.maplibregl) return Promise.resolve();
   return new Promise((ok, ko) => {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/maplibre-gl.css'; document.head.append(l);
@@ -39,14 +38,14 @@ function couleur(v) { return getComputedStyle(document.documentElement).getPrope
 
 function ajouterCouches() {
   if (!map.getSource('trace')) map.addSource('trace', { type: 'geojson', data: geo() });
-  if (!map.getLayer('trace-bord')) map.addLayer({ id: 'trace-bord', type: 'line', source: 'trace', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 8 } });
-  if (!map.getLayer('trace')) map.addLayer({ id: 'trace', type: 'line', source: 'trace', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': couleur('--accent') || '#3157d5', 'line-width': 4.5 } });
+  if (!map.getLayer('trace-bord')) map.addLayer({ id: 'trace-bord', type: 'line', source: 'trace', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-opacity': .92, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3.5, 14, 6.5] } });
+  if (!map.getLayer('trace')) map.addLayer({ id: 'trace', type: 'line', source: 'trace', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': couleur('--trace') || '#22357e', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.8, 14, 3.6] } });
 }
 const geo = () => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: E.trace ? E.trace.coords.map(c => [c[0], c[1]]) : [] } });
 
 async function preparer() {
   await chargerMapLibre();
-  const fond = memo.get('fond') in FONDS ? memo.get('fond') : 'openfreemap';
+  const fond = memo.get('fond') in FONDS ? memo.get('fond') : 'maptoolkit';
   majFonds(fond);
   map = new maplibregl.Map({
     container: 't-carte', style: FONDS[fond](), center: [3.86, 50.14], zoom: 10.2,
@@ -211,7 +210,6 @@ function majFiche() {
 
 function dessiner() {
   map?.getSource('trace')?.setData(geo());
-  if (map?.getLayer('trace')) map.setPaintProperty('trace', 'line-color', couleur('--accent') || '#3157d5');
 }
 
 function cadrer(anime = true) {
