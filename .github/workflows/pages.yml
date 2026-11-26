@@ -1,5 +1,5 @@
 # Site de l'appli pour le navigateur Bluefy : publie le dossier www/ sur GitHub Pages
-# (https://<compte>.github.io/bikenav/). Réglage à faire une fois dans le
+# (https://<compte>.github.io/BIKENAV/). Réglage à faire une fois dans le
 # dépôt : Settings ▸ Pages ▸ Source : GitHub Actions.
 name: Site Bluefy (GitHub Pages)
 

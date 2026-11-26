@@ -6,9 +6,6 @@ name: Appli iPhone (ipa non signé)
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:

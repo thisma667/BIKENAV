@@ -8,7 +8,7 @@ Bluetooth, envoyer les traces GPX, récupérer les sorties, mettre à jour le co
 Safari ne sait pas faire de Bluetooth. Le navigateur **Bluefy** (gratuit, App Store) sait le faire.
 
 1. Installe **Bluefy** depuis l'App Store.
-2. Dans Bluefy, ouvre l'adresse du site : **https://thisma667.github.io/bikenav/**
+2. Dans Bluefy, ouvre l'adresse du site : **https://thisma667.github.io/BIKENAV/**
    (sans compteur BikeNav à portée : ajoute `?demo` à la fin pour un compteur simulé).
 3. Touche « Se connecter au compteur », choisis **BikeNav** dans la liste.
 4. La première fois, iOS demande un **code** : tape le code à 6 chiffres affiché sur l'écran
@@ -31,7 +31,7 @@ avec ton identifiant Apple (gratuit). Il faut **un Mac** avec AltServer.
 GitHub compile l'appli tout seul à chaque modification du dépôt (tâche « Appli iPhone
 (ipa non signé) » dans l'onglet **Actions**, environ 15 minutes) et la publie.
 
-1. Sur l'iPhone, ouvre **https://github.com/thisma667/bikenav/releases/latest**
+1. Sur l'iPhone, ouvre **https://github.com/thisma667/BIKENAV/releases/latest**
    dans Safari.
 2. Section **Assets**, touche **BikeNav.ipa** : le fichier va dans Fichiers ▸ Téléchargements.
 
@@ -85,6 +85,6 @@ Télécharge le nouveau `BikeNav.ipa` (étape 1) et réinstalle-le par le **+** 
 ## Prototype « Tracer » (cadrage du 26/11)
 
 `www/trace.html` : carte OpenFreeMap + itinéraire BRouter, à ouvrir à la main
-(https://thisma667.github.io/bikenav/trace.html) dans Bluefy ou un navigateur. Touche la carte pour poser les points ;
+(https://thisma667.github.io/BIKENAV/trace.html) dans Bluefy ou un navigateur. Touche la carte pour poser les points ;
 le calcul demande du réseau. L'envoi au compteur n'est pas encore branché.
 Carte : MapLibre GL JS 5.24.1 (`www/vendor/`, licence BSD-3, `LICENSE.txt`).

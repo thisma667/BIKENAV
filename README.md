@@ -5,10 +5,10 @@ connexion Bluetooth au compteur, envoi des parcours GPX, récupération des sort
 (enregistrement ou envoi vers Strava), mise à jour du firmware, et bientôt tracé
 d'itinéraire.
 
-- **Site pour le navigateur Bluefy** : https://thisma667.github.io/bikenav/
+- **Site pour le navigateur Bluefy** : https://thisma667.github.io/BIKENAV/
   (compteur simulé : ajouter `?demo`)
 - **Appli iPhone** (à installer avec AltStore) : `BikeNav.ipa` dans
-  [Dernière version](https://github.com/thisma667/bikenav/releases/latest)
+  [Dernière version](https://github.com/thisma667/BIKENAV/releases/latest)
 - Mode d'emploi complet : [INSTALLER.md](INSTALLER.md)
 
 Un seul code web (`www/`, HTML/CSS/JS sans outil de construction) sert aux deux : Web
