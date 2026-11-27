@@ -230,7 +230,9 @@ body.trace-ouvert .onglets{display:none}
 .envoi .msg{margin:12px 2px 0;font-size:15px;min-height:0}
 .envoi .msg.ok{color:var(--succes)}.envoi .msg.err{color:var(--erreur)}
 .envoi .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
-.envoi .actions button{min-height:46px;padding:0 18px}
+.envoi .actions button{min-height:46px;padding:0 18px;white-space:nowrap}
+.envoi .actions button:only-child{min-width:50%}
+#envoi-sans:not([hidden])+#envoi-fin,#envoi-sans{flex:1}
 .envoi .pri{background:var(--bandeau-1);color:#fff}
 @media (prefers-color-scheme:dark){.envoi .pri{background:#e9edf8;color:#0e1a3a}.envoi-etapes li[data-etat="fait"]>i{background:#9fb3ee;border-color:#9fb3ee}}
 @keyframes tourne{to{transform:rotate(360deg)}}

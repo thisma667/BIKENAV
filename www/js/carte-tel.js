@@ -47,11 +47,11 @@ async function interroger(requete, signal, surEssai) {
       return json;
     } catch (e) {
       if (e.name === 'AbortError') throw e;
-      derniere = e.message;
+      derniere = /fetch|load failed|network/i.test(e.message) ? 'serveur injoignable' : e.message;
     }
     if (n < 3) { await pause(attente); attente = Math.min(attente * 2, 30000); }
   }
-  throw new Error('données de carte indisponibles (' + derniere + ')');
+  throw new Error('Données de carte indisponibles : ' + derniere);
 }
 
 // gpx : [[lat, lon], …] ; surEtape({ etape, k, n, texte })
