@@ -267,7 +267,8 @@ async function envoyerParcours(p) {
       carteFournie = new Uint8Array(await (await fetch(p.carte)).arrayBuffer());
     } catch { toast('Fichiers du parcours indisponibles : vérifie la connexion', true); return; }
   } else gpxTexte = (p.source === 'gpx' && gpxOriginal(p.id)) || P.versGpx(p.nom, p.coords);
-  const gpxOctets = new TextEncoder().encode(gpxTexte);
+  // le compteur affiche le D+ de la source (BRouter, ou Komoot saisi) au lieu de recalculer le sien
+  const gpxOctets = new TextEncoder().encode(P.avecDenivele(gpxTexte, p.dplus));
   const d = $('envoi'); d.hidden = false; requestAnimationFrame(() => d.classList.add('vu'));
   $('envoi-nom').textContent = p.nom; $('envoi-msg').textContent = ''; $('envoi-msg').className = 'msg';
   $('envoi-sans').hidden = true; $('envoi-fin').textContent = 'Annuler'; barreEnvoi(0);
@@ -310,6 +311,7 @@ async function envoyerParcours(p) {
     }
   };
   let ok = await envoyer('gpx', base + '.gpx', gpxOctets, 0);
+  if (ok && p.dplus != null) etapeEnvoi('gpx', 'fait', document.querySelector('#envoi-etapes [data-e="gpx"] small').textContent + ` · D+ ${P.metres(p.dplus)} transmis`);
   if (ok && carte) ok = await envoyer('bncarte', base + '.bncarte', carte, gpxOctets.length);
   if (ok) {
     barreEnvoi(1); P.marquerEnvoye(p.id); memo.set('dernier', p.nom); majTableau();

@@ -39,6 +39,11 @@ itinéraires BRouter, recherche de lieux Photon (Komoot).
 
 ## Versions
 
+- **0.7.0** (27/11/2026) : le D+ du parcours (BRouter pour un tracé, Komoot saisi pour un GPX importé
+  ou un parcours du projet) part avec le GPX vers le compteur (`<metadata><extensions>`,
+  élément `bikenav:denivele_m`, espace `https://thisma667.github.io/BIKENAV/gpx/1`) ; avec le
+  firmware 0.9.0, le D+ restant de la page Montée suit ce chiffre au lieu du sien. La fenêtre
+  d'envoi l'indique (« D+ … transmis »).
 - **0.6.1** : parcours du projet livrés avec l'appli (`www/parcours/` : Valenciennes ▸ Aix-la-Chapelle et
   Valenciennes ▸ Londres, GPX + carte du compteur, chiffres Komoot) ; GPX importés avec leurs
   caractéristiques (distance mesurée sur le GPX, D+ de Komoot saisi, revêtements et types de voie

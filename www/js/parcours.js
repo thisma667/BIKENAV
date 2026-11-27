@@ -75,6 +75,30 @@ export function versGpx(nom, coords) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="BikeNav Compagnon (BRouter)" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${esc(nom)}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>\n`;
 }
 
+// D+ de la source du parcours glissé dans le GPX envoyé au compteur (firmware 0.9.0 :
+// élément de nom local « denivele_m » dans <metadata><extensions>). Les points ne
+// changent pas : la carte du compteur reste celle construite sur le GPX d'origine.
+export const NS_BIKENAV = 'https://thisma667.github.io/BIKENAV/gpx/1';
+export function avecDenivele(texte, dplus) {
+  if (dplus == null || !(dplus >= 0)) return texte;
+  const el = `<bikenav:denivele_m xmlns:bikenav="${NS_BIKENAV}">${Math.round(dplus)}</bikenav:denivele_m>`;
+  texte = texte.replace(/<(\w+:)?denivele_m\b[^>]*>[^<]*<\/(\w+:)?denivele_m>/g, '');   // ancienne valeur
+  const meta = texte.match(/<(\w+:)?metadata\b[^>]*>/);
+  if (meta) {
+    const fin = texte.search(/<\/(\w+:)?metadata>/);
+    const ext = texte.slice(meta.index, fin).search(/<(\w+:)?extensions\b[^>]*>/);
+    if (ext >= 0) {
+      const o = meta.index + ext, f = texte.indexOf('>', o) + 1;
+      return texte.slice(0, f) + el + texte.slice(f);
+    }
+    return texte.slice(0, fin) + `<extensions>${el}</extensions>` + texte.slice(fin);
+  }
+  const g = texte.match(/<(\w+:)?gpx\b[^>]*>/);
+  if (!g) return texte;
+  const f = g.index + g[0].length;
+  return texte.slice(0, f) + `<metadata><extensions>${el}</extensions></metadata>` + texte.slice(f);
+}
+
 export function lireGpx(texte) {
   const doc = new DOMParser().parseFromString(texte, 'application/xml');
   const nom = doc.querySelector('trk > name, metadata > name, rte > name')?.textContent?.trim() || '';

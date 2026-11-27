@@ -3,6 +3,7 @@
 import { encode, decode } from './cbor.js';
 
 const disque = new Map();
+globalThis.__disqueDemo = disque;   // lu par les essais d'écran (compteur fictif seulement)
 const txt = s => new TextEncoder().encode(s);
 const fit = n => { const b = new Uint8Array(n); b.set(txt('.FIT'), 8); b[0] = 14; return b; };
 disque.set('/BN:/SORTIES/2026-11-22_09h12.fit', fit(48210));
