@@ -90,8 +90,12 @@ Télécharge le nouveau `BikeNav.ipa` (étape 1) et réinstalle-le par le **+** 
    de position (iOS demande l'autorisation la première fois).
 4. Touche la carte pour chaque étape ; glisse un repère pour corriger. **Boucle**,
    **Aller-retour** et **Inverser** sont dans le détail (tire la poignée vers le haut).
-5. **Enregistrer** garde le parcours dans « Mes parcours » ; **Envoyer au compteur** l'envoie
-   en GPX (compteur connecté, pas pendant une sortie).
+5. **Enregistrer** garde le parcours dans « Mes parcours » ; **Envoyer au compteur** prépare
+   la carte du compteur sur le téléphone (données OpenStreetMap à 1 km de part et d'autre du
+   parcours, demandées à Overpass), puis envoie le GPX et la carte (compteur connecté, pas
+   pendant une sortie). La carte reste sur le téléphone : un nouvel envoi se fait sans réseau.
+   Sans réseau ou si Overpass est saturé : « Envoyer sans carte » (virages et montées,
+   sans fond de carte ni numéros de sortie).
 
 Distance, dénivelé, durée, revêtements et types de voie sont ceux calculés par BRouter.
 Un GPX importé de Komoot garde ses propres chiffres (ceux de Komoot) : l'appli n'en affiche pas.

@@ -142,7 +142,7 @@
         <button role="radio" data-theme="signal" aria-checked="false"><i></i>Signal</button>
       </div>
     </div>
-    <p class="pied">BikeNav Compagnon 0.5.1</p>
+    <p class="pied">BikeNav Compagnon 0.6.0</p>
   </section>
 </main>
 
@@ -207,6 +207,22 @@
     </div>
   </section>
 </section>
+
+<!-- Envoi au compteur : étapes -->
+<div id="envoi" class="envoi" hidden role="dialog" aria-modal="true" aria-labelledby="envoi-titre">
+  <div class="envoi-carte">
+    <h2 id="envoi-titre">Envoi au compteur</h2>
+    <p class="envoi-nom" id="envoi-nom"></p>
+    <ol class="envoi-etapes" id="envoi-etapes">
+      <li data-e="carte"><i aria-hidden="true"></i><span>Carte du compteur<small></small></span></li>
+      <li data-e="gpx"><i aria-hidden="true"></i><span>Parcours vers le compteur<small></small></span></li>
+      <li data-e="bncarte"><i aria-hidden="true"></i><span>Carte vers le compteur<small></small></span></li>
+    </ol>
+    <span class="barre"><i id="envoi-barre"></i></span>
+    <p class="msg" id="envoi-msg" aria-live="polite"></p>
+    <div class="actions"><button id="envoi-sans" class="sec" hidden>Envoyer sans carte</button><button id="envoi-fin" class="pri">Annuler</button></div>
+  </div>
+</div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <nav class="onglets" aria-label="Sections">

@@ -28,6 +28,8 @@ téléphone et y restent.
 ## Essais
 
 - `node test/test_transport.mjs` : transport Bluetooth hors ligne (lancé aussi par la CI).
+- `node test/test_carte.mjs` : carte du compteur en JS comparée octet pour octet à l'outil Python
+  du dépôt firmware (non public ; le test le cherche dans `/home/claude/ws/bikenav-firmware`).
 - `test/test_smp_udp.mjs` : banc contre le firmware BikeNav simulé (dépôt du firmware,
   non public).
 
@@ -37,6 +39,9 @@ itinéraires BRouter, recherche de lieux Photon (Komoot).
 
 ## Versions
 
+- **0.6.0** : carte du compteur (.bncarte) fabriquée sur le téléphone — même code que l'outil du Mac,
+  porté en JavaScript (`www/js/carte/`), sortie identique octet pour octet ; données OSM par Overpass,
+  construction dans un Worker, carte gardée sur le téléphone (IndexedDB), fenêtre d'envoi par étapes.
 - **0.5.1** (26/11/2026) : finitions du tracé — palette plus sobre (encre de nuit, revêtements et types de voie
   navy / ocre / sarcelle / prune, pentes en dégradé terre), trait d'itinéraire fin, repères discrets, Maptoolkit
   (détaillée) par défaut, carte héros sur vraie carte teintée nuit avec profil d'altitude.

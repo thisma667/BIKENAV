@@ -204,3 +204,41 @@ body.trace-ouvert .onglets{display:none}
 .t-fiche .actions .pri{background:var(--bandeau-1);color:#fff}
 .t-fiche .actions .sec{background:color-mix(in srgb,var(--bandeau-1) 8%,var(--surface));color:var(--bandeau-1)}
 @media (prefers-color-scheme:dark){.t-fiche .actions .pri{background:#e9edf8;color:#0e1a3a}.t-fiche .actions .sec{background:rgba(255,255,255,.08);color:#e9edf8}}
+
+/* ---------- Envoi au compteur (fenêtre d'étapes) ---------- */
+.envoi{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-end;justify-content:center;padding:12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  background:rgba(8,14,32,.45);opacity:0;transition:opacity .25s}
+.envoi.vu{opacity:1}
+.envoi-carte{width:100%;max-width:480px;padding:20px 18px 16px;border-radius:22px;background:var(--surface);box-shadow:0 20px 60px rgba(8,14,32,.4);transform:translateY(30px);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.envoi.vu .envoi-carte{transform:none}
+.envoi h2{margin:0;font-size:20px}
+.envoi-nom{margin:2px 0 14px;color:var(--texte-2);overflow-wrap:anywhere}
+.envoi-etapes{margin:0 0 14px;padding:0;list-style:none}
+.envoi-etapes li{display:flex;gap:12px;align-items:flex-start;padding:8px 0}
+.envoi-etapes li>i{flex:none;width:22px;height:22px;margin-top:1px;border-radius:50%;border:2px solid var(--trait);display:grid;place-items:center;font:700 12px var(--police);font-style:normal}
+.envoi-etapes li span{flex:1;font-weight:600;font-size:16px}
+.envoi-etapes small{display:block;font-weight:400;font-size:14px;color:var(--texte-2);min-height:1em}
+.envoi-etapes li[data-etat="cours"]>i{border-color:var(--trace);border-right-color:transparent;animation:tourne .9s linear infinite}
+.envoi-etapes li[data-etat="fait"]>i{background:var(--trace);border-color:var(--trace)}
+.envoi-etapes li[data-etat="fait"]>i::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.envoi-etapes li[data-etat="erreur"]>i{border-color:var(--erreur);color:var(--erreur)}
+.envoi-etapes li[data-etat="erreur"]>i::after{content:"!"}
+.envoi-etapes li[data-etat="erreur"] small{color:var(--erreur)}
+.envoi-etapes li[data-etat="saute"]{opacity:.5}
+.envoi .barre{display:block;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.envoi .barre i{display:block;height:100%;width:0;background:var(--trace);transition:width .3s}
+.envoi .msg{margin:12px 2px 0;font-size:15px;min-height:0}
+.envoi .msg.ok{color:var(--succes)}.envoi .msg.err{color:var(--erreur)}
+.envoi .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.envoi .actions button{min-height:46px;padding:0 18px}
+.envoi .pri{background:var(--bandeau-1);color:#fff}
+@media (prefers-color-scheme:dark){.envoi .pri{background:#e9edf8;color:#0e1a3a}.envoi-etapes li[data-etat="fait"]>i{background:#9fb3ee;border-color:#9fb3ee}}
+@keyframes tourne{to{transform:rotate(360deg)}}
+@media (orientation:landscape) and (max-height:600px){
+  .envoi{align-items:center}
+  .envoi-carte{max-width:560px;max-height:calc(100vh - 20px);overflow:auto;padding:14px 18px 12px}
+  .envoi-nom{margin-bottom:6px}
+  .envoi-etapes{margin-bottom:8px}
+  .envoi-etapes li{padding:3px 0}
+  .envoi .actions{margin-top:8px}
+}

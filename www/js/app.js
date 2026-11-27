@@ -202,7 +202,9 @@ async function heros(p) {
     }
     herosMap.resize();
     const b = new maplibregl.LngLatBounds(); p.coords.forEach(c => b.extend([c[0], c[1]]));
-    herosMap.fitBounds(b, { padding: { top: 30, bottom: 62, left: 34, right: 34 }, duration: 0, maxZoom: 14 });
+    // carte cachée (taille nulle) : MapLibre ne sait pas cadrer, on attend le prochain affichage
+    const box = $('planif-carte').getBoundingClientRect();
+    if (box.width > 0 && box.height > 0) try { herosMap.fitBounds(b, { padding: { top: 30, bottom: 62, left: 34, right: 34 }, duration: 0, maxZoom: 14 }); } catch { /* cadrage impossible pour l'instant */ }
     $('planif').classList.add('avec-carte');
   } catch { herosMap?.remove(); herosMap = null; $('planif').classList.remove('avec-carte'); }
   herosDessin();
@@ -224,7 +226,7 @@ function afficherParcours() {
     li.innerHTML = `${P.vignette(p.coords)}<span><button class="lien-parcours" aria-label="Ouvrir ${p.nom.replace(/"/g, '')}">${p.nom}</button><small>${p.source === 'trace' && s ? `<svg class="mini-sport"><use href="#${s.ico}"/></svg>` : ''}${metaParcours(p)}</small></span>`;
     const b = document.createElement('button'); b.textContent = 'Envoyer';
     b.setAttribute('aria-label', 'Envoyer au compteur : ' + p.nom);
-    b.onclick = () => envoyerParcours(p, li);
+    b.onclick = () => envoyerParcours(p);
     li.append(b);
     li.querySelector('.lien-parcours').onclick = () => tracer.ouvrir(p);
     ul.append(li);
@@ -243,24 +245,71 @@ async function envoyerFichier(nom, data, li, vue) {
   }
 }
 
-async function envoyerParcours(p, li = null) {
+// Envoi d'un parcours : carte du compteur fabriquée sur le téléphone, puis GPX et carte
+// envoyés au compteur, avec une fenêtre d'étapes (annulable).
+let envoiCtrl = null;
+function etapeEnvoi(e, etat, texte) {
+  const li = document.querySelector(`#envoi-etapes [data-e="${e}"]`);
+  li.dataset.etat = etat; if (texte != null) li.querySelector('small').textContent = texte;
+}
+function barreEnvoi(x) { $('envoi-barre').style.width = Math.round(100 * x) + '%'; }
+async function envoyerParcours(p) {
   if (!smp) { toast('Connecte d\'abord le compteur (onglet Compteur)', true); return; }
-  const nom = tracer.nomFichier(p.nom) + '.gpx';
-  const texte = (p.source === 'gpx' && gpxOriginal(p.id)) || P.versGpx(p.nom, p.coords);
-  const data = new TextEncoder().encode(texte);
-  const ligne = li || document.createElement('li');
-  if (!li) { ligne.innerHTML = `${P.vignette(p.coords)}<span>${nom}<small>0 %</small></span>`; $('l-parcours').prepend(ligne); }
-  const avant = ligne.querySelector('small').innerHTML; const b = ligne.querySelector('button'); if (b) b.disabled = true;
-  const r = await envoyerFichier(nom, data, ligne);
-  if (r.ok) {
-    P.marquerEnvoye(p.id); memo.set('dernier', p.nom); majTableau();
-    toast('Parcours envoyé au compteur');
-    if (li) afficherParcours(); else ligne.querySelector('small').innerHTML = `<b class="ok">✓ Envoyé</b> · ${ko(data.length)} en ${r.s} s`;
-  } else {
-    toast(r.t, true);
-    ligne.querySelector('small').innerHTML = li ? `${avant} · <b class="err">${r.t}</b>` : `<b class="err">${r.t}</b>`;
-    if (b) b.disabled = false;
+  const base = tracer.nomFichier(p.nom);
+  const gpxTexte = (p.source === 'gpx' && gpxOriginal(p.id)) || P.versGpx(p.nom, p.coords);
+  const gpxOctets = new TextEncoder().encode(gpxTexte);
+  const d = $('envoi'); d.hidden = false; requestAnimationFrame(() => d.classList.add('vu'));
+  $('envoi-nom').textContent = p.nom; $('envoi-msg').textContent = ''; $('envoi-msg').className = 'msg';
+  $('envoi-sans').hidden = true; $('envoi-fin').textContent = 'Annuler'; barreEnvoi(0);
+  for (const e of ['carte', 'gpx', 'bncarte']) etapeEnvoi(e, 'attente', '');
+  envoiCtrl = new AbortController(); const signal = envoiCtrl.signal;
+  let carte = null;
+  // 1. carte du compteur
+  etapeEnvoi('carte', 'cours', 'Préparation');
+  try {
+    // chargé à la demande : un souci dans la fabrique de carte ne bloque jamais le reste de l'appli
+    const { fabriquerCarteGpx } = await import('./carte-tel.js');
+    const r = await fabriquerCarteGpx(gpxTexte, { nom: p.nom, cle: p.id + ':' + (p.maj || 0), signal, surEtape: x => {
+      etapeEnvoi('carte', 'cours', x.texte); if (x.n) barreEnvoi(.4 * (x.k - 1) / x.n); if (x.etape === 'construction') barreEnvoi(.4);
+    } });
+    carte = r.octets;
+    etapeEnvoi('carte', 'fait', (r.cache ? 'Déjà prête' : 'Construite') + ` · ${ko(carte.length)}` + (r.ms ? ` en ${(r.ms / 1000).toFixed(1)} s` : ''));
+  } catch (e) {
+    if (e.name === 'AbortError') { fermerEnvoi(); return; }
+    etapeEnvoi('carte', 'erreur', navigator.onLine === false ? 'Pas de réseau' : e.message);
+    etapeEnvoi('bncarte', 'saute', 'Pas de carte');
+    $('envoi-msg').textContent = 'La carte n\'a pas pu être préparée. Le compteur peut quand même guider avec le parcours seul (virages et montées, sans fond de carte ni numéros de sortie).';
+    $('envoi-msg').className = 'msg err';
+    $('envoi-sans').hidden = false; $('envoi-fin').textContent = 'Fermer';
+    const choix = await new Promise(ok => { $('envoi-sans').onclick = () => ok('sans'); $('envoi-fin').onclick = () => ok('fin'); });
+    if (choix === 'fin') { fermerEnvoi(); return; }
+    $('envoi-sans').hidden = true; $('envoi-fin').textContent = 'Annuler'; $('envoi-msg').textContent = '';
   }
+  $('envoi-fin').onclick = () => { envoiCtrl.abort(); fermerEnvoi(); };
+  // 2. GPX puis 3. carte, vers le compteur
+  const total = gpxOctets.length + (carte?.length || 0);
+  const envoyer = async (e, nom, octets, avant) => {
+    etapeEnvoi(e, 'cours', `0 % de ${ko(octets.length)}`);
+    const t0 = Date.now();
+    try {
+      await smp.envoyer('/BN:/' + nom, octets, (o, n) => { etapeEnvoi(e, 'cours', `${Math.round(100 * o / n)} % de ${ko(n)}`); barreEnvoi(.4 + .6 * (avant + o) / total); });
+      etapeEnvoi(e, 'fait', `${ko(octets.length)} en ${((Date.now() - t0) / 1000).toFixed(1)} s`); return true;
+    } catch (err) {
+      etapeEnvoi(e, 'erreur', err.rc === 11 ? 'Refusé : sortie en cours ou nom non accepté' : err.message); return false;
+    }
+  };
+  let ok = await envoyer('gpx', base + '.gpx', gpxOctets, 0);
+  if (ok && carte) ok = await envoyer('bncarte', base + '.bncarte', carte, gpxOctets.length);
+  if (ok) {
+    barreEnvoi(1); P.marquerEnvoye(p.id); memo.set('dernier', p.nom); majTableau();
+    $('envoi-msg').textContent = carte ? 'Parcours et carte sur le compteur.' : 'Parcours sur le compteur, sans carte.';
+    $('envoi-msg').className = 'msg ok'; toast(carte ? 'Parcours et carte envoyés au compteur' : 'Parcours envoyé au compteur');
+  } else { $('envoi-msg').textContent = 'Envoi interrompu. Rien n\'est perdu : relance l\'envoi.'; $('envoi-msg').className = 'msg err'; }
+  $('envoi-fin').textContent = 'Fermer'; $('envoi-fin').onclick = fermerEnvoi;
+  afficherParcours();
+}
+function fermerEnvoi() {
+  const d = $('envoi'); d.classList.remove('vu'); setTimeout(() => { d.hidden = true; }, 250);
 }
 
 $('b-tracer').onclick = () => tracer.ouvrir();

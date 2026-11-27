@@ -218,7 +218,8 @@ function cadrer(anime = true) {
   const f = $('t-fiche').getBoundingClientRect(), c = $('t-carte').getBoundingClientRect();
   const pad = paysage.matches ? { top: 30, bottom: 30, left: 40, right: Math.max(40, c.right - f.left + 80) }
     : { top: 30, left: 30, right: 70, bottom: Math.max(30, c.bottom - f.top + 20) };
-  map.fitBounds(b, { padding: pad, duration: anime && !calme.matches ? 800 : 0, maxZoom: 15 });
+  if (!c.width || !c.height) return;   // écran pas encore affiché
+  try { map.fitBounds(b, { padding: pad, duration: anime && !calme.matches ? 800 : 0, maxZoom: 15 }); } catch { /* cadrage impossible pour l'instant */ }
 }
 
 // Profil d'altitude coloré par la pente (comme Komoot). Altitudes : BRouter ; l'axe
