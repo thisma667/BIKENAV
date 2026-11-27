@@ -9,10 +9,13 @@
 .planif{position:relative;overflow:hidden;border-radius:22px;color:#fff;box-shadow:var(--ombre);
   background:url(img/topo.svg) center/520px auto no-repeat,linear-gradient(155deg,var(--bandeau-1),var(--bandeau-2) 120%)}
 .planif-carte{position:relative;height:218px;overflow:hidden}
-.planif-carte>.planif-fond{position:absolute;inset:0;opacity:0;transition:opacity .6s;-webkit-mask-image:linear-gradient(#000 55%,transparent 98%);mask-image:linear-gradient(#000 55%,transparent 98%)}
+.planif-carte>.planif-fond{position:absolute;inset:0;opacity:0;transition:opacity .6s}
+/* fondu sur la carte seule : crédits et logo Maptoolkit restent nets (conditions de Maptoolkit) */
+.planif-fond .maplibregl-canvas-container{-webkit-mask-image:linear-gradient(#000 55%,transparent 98%);mask-image:linear-gradient(#000 55%,transparent 98%)}
+.planif-fond .maplibregl-ctrl-bottom-right{bottom:48px}
 .planif.avec-carte .planif-fond{opacity:1}
 .planif-fond .maplibregl-canvas{filter:grayscale(1) invert(1) brightness(.78) sepia(.4) hue-rotate(188deg) saturate(1.5) contrast(.92)}
-.planif-fond .maplibregl-ctrl-attrib{font-size:10px;opacity:.55}
+.planif-fond .maplibregl-ctrl-attrib{font-size:10px}
 .planif-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .planif-svg .h-halo{fill:none;stroke:rgba(255,255,255,.18);stroke-width:7;stroke-linejoin:round;stroke-linecap:round}
 .planif-svg .h-trace{fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;animation:trace 1.8s .15s cubic-bezier(.4,0,.2,1) both}
@@ -76,6 +79,9 @@ body.trace-ouvert .onglets{display:none}
 .t-carte{position:relative;z-index:1;margin-top:54px;background:var(--surface-2)}
 .tracer.gpx .t-carte{margin-top:0}
 .t-carte .maplibregl-ctrl-attrib{font-size:11px}
+/* 0.8.0 : crédits et logo Maptoolkit toujours visibles, au-dessus de la fiche */
+.t-carte .maplibregl-ctrl-bottom-right{bottom:var(--att-b,0px);right:var(--att-r,0px);transition:bottom .2s}
+.t-carte .maptoolkit-logo-control{bottom:calc(var(--att-b,0px) + 8px)!important;transition:bottom .2s}
 
 .repere{width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:grab;touch-action:none}
 .repere i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--trace);color:#fff;font:600 11px var(--chiffres);font-style:normal;
@@ -197,7 +203,7 @@ body.trace-ouvert .onglets{display:none}
 .t-options svg{color:var(--trace)}
 @media (prefers-color-scheme:dark){:root{--trace:#22357e}.t-options svg{color:#9fb3ee}}
 @media (orientation:landscape) and (max-height:600px){
-  .planif-fond{-webkit-mask-image:linear-gradient(90deg,#000 62%,transparent);mask-image:linear-gradient(90deg,#000 62%,transparent)}
+  .planif-fond .maplibregl-canvas-container{-webkit-mask-image:linear-gradient(90deg,#000 62%,transparent);mask-image:linear-gradient(90deg,#000 62%,transparent)}
 }
 
 /* actions du Tracer en encre de nuit (plus sobre que l'accent vif) */

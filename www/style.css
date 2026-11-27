@@ -243,3 +243,11 @@ details[open]>:not(summary){animation:monte .35s cubic-bezier(.2,.8,.2,1) both}
 @keyframes onde{from{transform:scale(.6);opacity:.9}to{transform:scale(1.7);opacity:0}}
 @keyframes clignote{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-group(*){animation:none!important;transition:none!important}}
+
+/* 0.8.0 : fichiers sur le compteur */
+.disque .pad{padding-bottom:8px}
+.disque-place{margin:0;color:var(--texte-2);font-size:15px}
+.disque .barre{margin-top:10px}
+.disque .msg:empty{display:none}
+.liste li > button.suppr{background:none;color:var(--erreur);border:1px solid var(--trait);padding:0 12px}
+#l-disque li>span{font-size:15px}

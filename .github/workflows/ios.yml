@@ -53,6 +53,7 @@ jobs:
           node test/test_transport.mjs
           node test/test_denivele.mjs
           node test/test_securite.mjs
+          node test/test_simplifier.mjs
 
       - name: Projet iOS (Capacitor)
         env:
@@ -127,6 +128,8 @@ jobs:
           NOTE="BikeNav.ipa compilé le $(date -u '+%d/%m/%Y à %H:%M UTC') depuis ${GITHUB_SHA::7} (compilation n° ${{ github.run_number }}). À installer avec AltStore : My Apps ▸ + ▸ BikeNav.ipa."
           # une seule publication : le fichier est remplacé en place, jamais de moment sans .ipa
           if gh release view derniere >/dev/null 2>&1; then
+            # l'étiquette suit le commit compilé (contre-revue R9)
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/derniere" -f sha="$GITHUB_SHA" -F force=true >/dev/null
             gh release upload derniere "$IPA" --clobber
             gh release edit derniere --notes "$NOTE" --latest
           else

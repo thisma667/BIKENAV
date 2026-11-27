@@ -119,8 +119,16 @@ OpenStreetMap ; itinéraires BRouter ; recherche Photon (Komoot).
 3. Onglet Sorties ▸ **Vers Strava**. Une sortie pas encore terminée sur le compteur n'est pas
    envoyée.
 
-Pour l'instant, Strava se connecte depuis le site dans **Bluefy**. Dans l'appli installée par
-AltStore, le retour de strava.com vers l'appli n'est pas encore en place.
+Strava se connecte depuis le site dans **Bluefy**. Dans l'appli installée par AltStore, la
+connexion Strava est désactivée (le retour de strava.com vers l'appli n'existe pas encore) ;
+« Enregistrer » y garde le fichier de la sortie sur le téléphone.
+
+## Fichiers sur le compteur (firmware 0.10.0)
+
+Onglet Compteur ▸ **Fichiers sur le compteur** : place libre, parcours et cartes présents,
+bouton **Supprimer** (avec confirmation). Les sorties se suppriment dans l'onglet Sorties. Tout
+est refusé pendant une sortie. Avant chaque envoi, l'appli vérifie la place ; s'il en manque,
+elle le dit et propose de voir les fichiers.
 
 ## Mettre à jour le firmware du compteur
 

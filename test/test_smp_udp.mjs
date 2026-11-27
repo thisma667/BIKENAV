@@ -43,6 +43,8 @@ try {
   const p = await smp.params();
   check(p.buf_size > 0, `paramètres : tampon ${p.buf_size} o, ${p.buf_count} tampons`);
   await refuse(smp.envoyer('/BN:/essai.gpx', gpx), 'envoi d\'un GPX pendant la sortie refusé');
+  await refuse(smp.supprimer('/BN:/essai.gpx'), 'suppression pendant la sortie refusée (0.10.0)');
+  await refuse(smp.renommer('/BN:/a.gpx', '/BN:/b.gpx'), 'renommage pendant la sortie refusé (0.10.0)');
 
   await marque('@@SMP_PRET');
   let t0 = Date.now(), n = 0;
@@ -57,6 +59,30 @@ try {
   await refuse(smp.envoyer('/BN:/../x.gpx', gpx.subarray(0, 100)), 'chemin avec « .. » refusé');
   await refuse(smp.recevoir('/autre/x.gpx'), 'lecture hors de /BN:/ refusée');
 
+  // 0.10.0 : gestion du disque (groupe BikeNav 64)
+  {
+    let l = await smp.liste();
+    const vu = (l.f || []).find(x => x.n === 'essai.gpx');
+    check(vu && vu.s === gpx.length && l.total > 0 && l.libre > 0 && l.libre <= l.total,
+      `liste : ${(l.f || []).length} fichier(s), essai.gpx ${vu?.s} o, ${l.libre} Ko libres sur ${l.total}, ${l.sorties} sortie(s)`);
+    await smp.envoyer('/BN:/.provisoire.gpx', gpx);
+    l = await smp.liste();
+    check((l.f || []).some(x => x.n === '.provisoire.gpx'), 'envoi sous un nom provisoire (en « . », ignoré par le compteur)');
+    await smp.renommer('/BN:/.provisoire.gpx', '/BN:/essai.gpx');
+    l = await smp.liste();
+    check(!(l.f || []).some(x => x.n === '.provisoire.gpx') && (l.f || []).some(x => x.n === 'essai.gpx' && x.s === gpx.length),
+      'renommé en essai.gpx (remplace l\'ancienne version)');
+    await refuse(smp.renommer('/BN:/essai.gpx', '/BN:/essai.bin'), 'renommage vers une autre extension refusé');
+    await refuse(smp.renommer('/BN:/essai.gpx', '/BN:/SORTIES/essai.gpx'), 'renommage vers un sous-dossier refusé');
+    await refuse(smp.supprimer('/BN:/SORTIES/index.txt'), 'suppression de l\'index refusée');
+    await smp.envoyer('/BN:/a_effacer.bncarte', gpx.subarray(0, 4096));
+    await smp.supprimer('/BN:/a_effacer.bncarte');
+    l = await smp.liste();
+    check(!(l.f || []).some(x => x.n === 'a_effacer.bncarte'), 'suppression d\'une carte');
+    try { await smp.supprimer('/BN:/absent.gpx'); check(false, 'fichier absent : accepté !'); }
+    catch (e) { check(e.rc === 5, `suppression d'un fichier absent : « ${e.message} »`); }
+  }
+
   const idx = new TextDecoder().decode(await smp.recevoir('/BN:/SORTIES/index.txt'));
   const noms = idx.split('\n').filter(Boolean);
   check(noms.length >= 1, `index des sorties : ${noms.length} sortie(s) : ${noms.join(', ')}`);
@@ -65,6 +91,10 @@ try {
     const sig = new TextDecoder().decode(fit.subarray(8, 12));
     check(fit.length > 14 && sig === '.FIT', `FIT relu : ${fit.length} o, signature « ${sig} »`);
     fs.writeFileSync('/tmp/compagnon_sortie.fit', fit);
+    // suppression d'une sortie : retirée de l'index
+    await smp.supprimer('/BN:/SORTIES/' + noms[noms.length - 1]);
+    const idx2 = new TextDecoder().decode(await smp.recevoir('/BN:/SORTIES/index.txt')).split('\n').filter(Boolean);
+    check(idx2.length === noms.length - 1 && !idx2.includes(noms[noms.length - 1]), `sortie supprimée et retirée de l'index (${idx2.length} restante(s))`);
   }
   smp.t.close();
 } catch (e) {

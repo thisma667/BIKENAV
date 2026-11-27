@@ -51,15 +51,30 @@ async function preparer() {
     container: 't-carte', style: FONDS[fond](), center: [3.86, 50.14], zoom: 10.2,
     attributionControl: false, dragRotate: false, pitchWithRotate: false,
   });
-  const attr = new maplibregl.AttributionControl({ compact: true });
-  map.addControl(attr, 'top-left');
-  // crédits repliés derrière le « i » (toujours accessibles d'un toucher)
-  map.on('load', () => document.querySelector('#t-carte .maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
-  map.on('style.load', () => setTimeout(() => document.querySelector('#t-carte .maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 50));
+  // crédits toujours visibles en bas à droite, logo Maptoolkit en bas à gauche (conditions de
+  // Maptoolkit, choix du 27/11) ; décalés au-dessus de la fiche (ou à gauche du panneau en paysage)
+  map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
+  logoFond(fond);
+  const fiche = $('t-fiche'), carte = $('t-carte');
+  const decaler = () => {
+    const c = carte.getBoundingClientRect(), f = fiche.getBoundingClientRect();
+    const pleine = f.width >= c.width - 2;   // portrait : la fiche couvre le bas de la carte
+    carte.style.setProperty('--att-b', pleine ? Math.max(0, c.bottom - f.top) + 'px' : '0px');
+    carte.style.setProperty('--att-r', pleine ? '0px' : Math.max(0, c.right - f.left) + 'px');
+  };
+  new ResizeObserver(decaler).observe(fiche); addEventListener('resize', decaler); decaler();
   map.touchZoomRotate.disableRotation();
   map.on('style.load', ajouterCouches);
   map.on('click', e => { if (E.source === 'trace') ajouterPoint([e.lngLat.lng, e.lngLat.lat]); });
   await new Promise(r => map.once('load', r));
+}
+
+let logo = null;
+async function logoFond(fond) {
+  if (fond === 'maptoolkit' && !logo) {
+    const { MaptoolkitLogoControl } = await import('../vendor/maptoolkit-logo.js');
+    logo = new MaptoolkitLogoControl({ position: 'bottom-left' }); map.addControl(logo);
+  } else if (fond !== 'maptoolkit' && logo) { map.removeControl(logo); logo = null; }
 }
 
 // ---------- ouverture / fermeture ----------
@@ -370,7 +385,7 @@ function brancher() {
   $('t-calme').onchange = e => { E.calme = e.target.checked; memo.set('calme', E.calme ? '1' : '0'); calculer(); };
   $('t-fond').onclick = () => { const d = $('t-fonds'); d.hidden = !d.hidden; $('t-fond').setAttribute('aria-expanded', String(!d.hidden)); };
   for (const b of document.querySelectorAll('.t-fonds button')) b.onclick = () => {
-    memo.set('fond', b.dataset.fond); majFonds(b.dataset.fond); map?.setStyle(FONDS[b.dataset.fond]());
+    memo.set('fond', b.dataset.fond); majFonds(b.dataset.fond); map?.setStyle(FONDS[b.dataset.fond]()); if (map) logoFond(b.dataset.fond);
     $('t-fonds').hidden = true; $('t-fond').setAttribute('aria-expanded', 'false');
   };
   $('t-moi').onclick = () => {

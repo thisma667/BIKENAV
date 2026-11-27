@@ -1,0 +1,2 @@
+MIT License — @maptoolkit/maplibre-gl-logo 0.1.0 (Maptoolkit), https://github.com/maptoolkit/attribution-plugins
+Copie conforme du paquet npm (dist/index.js), utilisée sans modification.

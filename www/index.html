@@ -76,6 +76,15 @@
       <button class="tuile" data-aller="v-reglages"><span class="ico c3"><svg><use href="#i-chip"/></svg></span><b>Mise à jour</b><small>firmware signé</small></button>
       <a class="tuile" href="https://www.komoot.com/fr-fr/plan" target="_blank" rel="noopener"><span class="ico c4"><svg><use href="#i-ext"/></svg></span><b>Komoot</b><small>préparer un itinéraire</small></a>
     </div>
+    <h2 class="sous" id="t-disque">Fichiers sur le compteur</h2>
+    <div class="groupe disque" id="disque" aria-labelledby="t-disque">
+      <div class="pad">
+        <p class="disque-place"><span id="disque-place">Connecte le compteur pour voir ses fichiers.</span></p>
+        <span class="barre" role="progressbar" aria-label="Place occupée sur le compteur" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="disque-barre"></i></span>
+      </div>
+      <ul id="l-disque" class="liste"></ul>
+      <p id="m-disque" class="msg pad" aria-live="polite"></p>
+    </div>
   </section>
 
   <!-- Parcours -->
@@ -130,6 +139,7 @@
     <div class="groupe">
       <details id="d-strava" class="ligne-det"><summary class="ligne"><span class="ico c2"><svg><use href="#i-pulse"/></svg></span><span>Compte Strava</span><span id="etat-strava" class="valeur"></span><span class="chev"></span></summary>
         <div class="pad">
+          <p class="aide" id="strava-natif" hidden>Dans l'appli iPhone, Strava ne sait pas encore revenir vers l'appli après la connexion. Pour envoyer tes sorties à Strava, ouvre le site <b>thisma667.github.io/BIKENAV</b> dans Bluefy. Ici, « Enregistrer » garde le fichier de la sortie sur le téléphone.</p>
           <p class="aide">Crée une « appli API » sur <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> (domaine de rappel : <b>thisma667.github.io</b>), puis colle ses identifiants. Ils restent sur ce téléphone.</p>
           <label class="champ">Client ID<input id="i-cid" inputmode="numeric" autocomplete="off"></label>
           <label class="champ">Client Secret<input id="i-csec" type="password" autocomplete="off"></label>
@@ -145,7 +155,7 @@
         <button role="radio" data-theme="signal" aria-checked="false"><i></i>Signal</button>
       </div>
     </div>
-    <p class="pied">BikeNav Compagnon 0.7.1</p>
+    <p class="pied">BikeNav Compagnon 0.8.0</p>
   </section>
 </main>
 

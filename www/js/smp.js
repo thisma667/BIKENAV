@@ -2,7 +2,7 @@
 // Indépendant du transport : transport.request(Uint8Array) -> Promise<Uint8Array>.
 import { encode, decode } from './cbor.js';
 
-export const GRP = { OS: 0, IMG: 1, FS: 8 };
+export const GRP = { OS: 0, IMG: 1, FS: 8, BIKENAV: 64 };
 const OP = { READ: 0, READ_RSP: 1, WRITE: 2, WRITE_RSP: 3 };
 
 // Codes d'erreur SMP (version 1) -> phrase pour l'écran
@@ -87,6 +87,12 @@ export class Smp {
 
   taille(nom) { return this.read(GRP.FS, 1, { name: nom }).then(r => r.len); }
   async empreinte(nom) { const r = await this.read(GRP.FS, 2, { name: nom, type: 'sha256' }); return r.output; }
+
+  // --- Gestion du disque (firmware 0.10.0, groupe BikeNav 64)
+  // liste : { f: [{n, s}], plus, sorties, libre (Ko), total (Ko) } ; rc 8 avec un firmware plus ancien
+  liste() { return this.read(GRP.BIKENAV, 0, {}); }
+  supprimer(nom) { return this.write(GRP.BIKENAV, 1, { name: nom }); }
+  renommer(de, vers) { return this.write(GRP.BIKENAV, 2, { from: de, to: vers }); }
 
   // --- Images (mise à jour du firmware)
   etat() { return this.read(GRP.IMG, 0, {}).then(r => r.images || []); }

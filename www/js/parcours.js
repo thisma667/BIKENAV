@@ -72,9 +72,9 @@ export function alleger(coords) {
 // Échappe un texte venu de l'extérieur (nom de GPX, saisie, service) avant de l'insérer en HTML ou en XML
 export const esc = s => String(s ?? '').replace(/[<&>"']/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function versGpx(nom, coords) {
+export function versGpx(nom, coords, createur = 'BikeNav Compagnon (BRouter)') {
   const pts = coords.map(c => `<trkpt lat="${c[1].toFixed(6)}" lon="${c[0].toFixed(6)}">${c[2] != null ? `<ele>${c[2]}</ele>` : ''}</trkpt>`).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="BikeNav Compagnon (BRouter)" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${esc(nom)}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="${esc(createur)}" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${esc(nom)}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>\n`;
 }
 
 // D+ de la source du parcours glissé dans le GPX envoyé au compteur (firmware 0.9.0 :
@@ -180,4 +180,49 @@ export function vignette(coords, cls = 'apercu') {
   const n = p.length - 1, boucle = Math.hypot(xs[0] - xs[n], ys[0] - ys[n]) < e * .04;
   return `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 32 32"><path pathLength="1" d="${d}"/>` +
     (boucle ? '' : `<circle class="v-fin" cx="${X(n)}" cy="${Y(n)}" r="1.9"/>`) + `<circle class="v-dep" cx="${X(0)}" cy="${Y(0)}" r="1.9"/></svg></span>`;
+}
+
+// Parcours plus long que la mémoire du compteur (6 144 points ; choix de l'utilisateur du
+// 27/11 : « l'appli simplifie le tracé ») : Douglas-Peucker sur le plan local, tolérance
+// cherchée par dichotomie jusqu'à passer sous max points. Altitudes gardées.
+// Renvoie null si rien à faire, sinon { texte, avant, apres, ecart } (écart en m).
+export const MAX_POINTS_COMPTEUR = 6000;
+function dpGarder(xy, eps) {
+  const n = xy.length, garde = new Uint8Array(n), pile = [[0, n - 1]];
+  garde[0] = garde[n - 1] = 1;
+  while (pile.length) {
+    const [a, b] = pile.pop();
+    let dmax = -1, k = -1;
+    const [ax, ay] = xy[a], [bx, by] = xy[b], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    for (let i = a + 1; i < b; i++) {
+      const [px, py] = xy[i];
+      let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const ex = ax + t * dx - px, ey = ay + t * dy - py, d = ex * ex + ey * ey;
+      if (d > dmax) { dmax = d; k = i; }
+    }
+    if (k > 0 && dmax > eps * eps) { garde[k] = 1; pile.push([a, k], [k, b]); }
+  }
+  return garde;
+}
+export function simplifierCoords(coords, max = MAX_POINTS_COMPTEUR) {
+  if (coords.length <= max) return null;
+  const k = Math.cos(coords[0][1] * Math.PI / 180) * 111320;
+  const xy = coords.map(c => [c[0] * k, c[1] * 111320]);
+  let bas = 0, haut = 1, garde = null;
+  while (true) {   // borne haute : doubler jusqu'à passer sous max
+    garde = dpGarder(xy, haut);
+    if (garde.reduce((x, v) => x + v, 0) <= max || haut > 5000) break;
+    bas = haut; haut *= 2;
+  }
+  for (let i = 0; i < 14; i++) {   // dichotomie : la plus petite tolérance qui passe
+    const m = (bas + haut) / 2, g = dpGarder(xy, m);
+    if (g.reduce((x, v) => x + v, 0) <= max) { haut = m; garde = g; } else bas = m;
+  }
+  return { coords: coords.filter((_, i) => garde[i]), ecart: haut };
+}
+export function simplifierGpx(texte, nom) {
+  const g = lireGpx(texte), r = simplifierCoords(g.coords);
+  if (!r) return null;
+  return { texte: versGpx(g.nom || nom, r.coords, 'BikeNav Compagnon (tracé simplifié)'), avant: g.coords.length, apres: r.coords.length, ecart: r.ecart };
 }

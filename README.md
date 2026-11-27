@@ -39,6 +39,14 @@ itinéraires BRouter, recherche de lieux Photon (Komoot).
 
 ## Versions
 
+- **0.8.0** (28/11/2026) : choix de l'audit complet.
+  - « Fichiers sur le compteur » (onglet Compteur) : place libre, parcours et cartes, suppression
+    avec confirmation ; suppression d'une sortie (onglet Sorties). Demande le firmware 0.10.0.
+  - Envoi : place vérifiée avant, fichiers envoyés sous un nom provisoire puis renommés (une
+    coupure ou une annulation ne touche pas le parcours déjà sur le compteur).
+  - Très long parcours : tracé simplifié sous 6 000 points avant l'envoi (écart affiché).
+  - Crédits et logo Maptoolkit toujours visibles (conditions de Maptoolkit).
+  - Appli iPhone : Strava renvoyé vers le site dans Bluefy.
 - **0.7.1** (27/11/2026) : corrections de l'audit complet de la première version de test.
   - Sécurité : textes venus d'un fichier ou d'un service échappés ; politique de sécurité (CSP)
     qui n'autorise que les scripts de l'appli et les serveurs listés ; Strava avec `state`,

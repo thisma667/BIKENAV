@@ -10,7 +10,7 @@ const fit = (n, fini = true) => { const b = new Uint8Array(n); b.set(txt('.FIT')
 disque.set('/BN:/SORTIES/2026-11-22_09h12.fit', fit(48210));
 disque.set('/BN:/SORTIES/2026-11-24_14h05.fit', fit(61877));
 disque.set('/BN:/SORTIES/index.txt', txt('2026-11-22_09h12.fit\n2026-11-24_14h05.fit\n'));
-const images = [{ slot: 0, version: '0.9.1', hash: new Uint8Array(32).fill(7), confirmed: true, active: true }];
+const images = [{ slot: 0, version: '0.10.0', hash: new Uint8Array(32).fill(7), confirmed: true, active: true }];
 // ?demo&sortie : compteur en pleine sortie (envois refusés, dernière sortie non terminée)
 let enSortie = new URLSearchParams(location.search).has('sortie');
 if (enSortie) {
@@ -43,6 +43,26 @@ function traiter(g, id, op, b) {
     return r;
   }
   if (g === 8 && id === 1) { const f = disque.get(b.name); return f ? { len: f.length } : { rc: 5 }; }
+  // groupe BikeNav 64 (firmware 0.10.0) : liste, suppression, renommage ; disque de 3 172 Ko
+  if (g === 64 && id === 0) {
+    const f = [...disque.entries()].filter(([k]) => /^\/BN:\/[^/]+\.(gpx|bncarte)$/i.test(k)).map(([k, v]) => ({ n: k.slice(5), s: v.length }));
+    const pris = [...disque.values()].reduce((x, v) => x + v.length, 0);
+    return { f, plus: 0, sorties: [...disque.keys()].filter(k => k.endsWith('.fit')).length, libre: Math.max(0, 3172 - Math.ceil(pris / 1024)), total: 3172 };
+  }
+  if (g === 64 && (id === 1 || id === 2)) {
+    if (enSortie) return { rc: 11 };
+    const de = id === 1 ? b.name : b.from;
+    const ok = id === 1 ? (permis(de, true) || /^\/BN:\/SORTIES\/[^/]+\.fit$/i.test(de)) : permis(b.from, true) && permis(b.to, true);
+    if (!ok) return { rc: 11 };
+    if (!disque.has(de)) return { rc: 5 };
+    if (id === 2) disque.set(b.to, disque.get(de));
+    disque.delete(de);
+    if (id === 1 && de.endsWith('.fit')) {
+      const n = de.slice('/BN:/SORTIES/'.length), ix = new TextDecoder().decode(disque.get('/BN:/SORTIES/index.txt') || new Uint8Array());
+      disque.set('/BN:/SORTIES/index.txt', txt(ix.split('\n').filter(l => l && l !== n).map(l => l + '\n').join('')));
+    }
+    return {};
+  }
   if (g === 1 && id === 0) return { images };
   if (g === 1 && id === 1) { if (enSortie) return { rc: 10 }; return { off: b.off + b.data.length }; }
   return { rc: 8 };

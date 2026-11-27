@@ -96,6 +96,8 @@ function phrase(e) {
   if (e?.rc === 5) return 'Fichier introuvable sur le compteur';
   return e?.message || String(e);
 }
+const natif = !!window.Capacitor?.isNativePlatform?.();   // appli iPhone (AltStore), pas le site dans Bluefy
+const moKo = k => k >= 1024 ? (k / 1024).toFixed(1).replace('.', ',') + ' Mo' : Math.round(k) + ' Ko';
 const ko = n => n < 1024 ? n + ' o' : n < 1048576 ? (n / 1024).toFixed(0) + ' Ko' : (n / 1048576).toFixed(1) + ' Mo';
 
 function nomSur(nom) {   // le compteur n'accepte que /BN:/<nom>.gpx|.bncarte, sans sous-dossier
@@ -123,7 +125,7 @@ $('b-cnx').onclick = async () => {
     $('b-cnx').textContent = 'Se déconnecter';
     msg($('m-cnx'), '');
     activer(true);
-    nbSorties = null; majTableau();
+    nbSorties = null; majTableau(); majDisque();
     toast('Compteur connecté');
   } catch (e) {
     lien = smp = null; activer(false);
@@ -140,8 +142,43 @@ function deconnecte() {
   $('heros-aide').textContent = 'Allume le compteur et approche l\'iPhone. À la première connexion, saisis le code à 6 chiffres affiché sur son écran.';
   $('b-cnx').textContent = 'Se connecter';
   $('l-sorties').innerHTML = '';
-  nbSorties = null; majTableau();
+  nbSorties = null; majTableau(); majDisque();
   toast('Compteur déconnecté');
+}
+
+// ---------- Fichiers sur le compteur (firmware 0.10.0 : liste, suppression, place) ----------
+let disqueOk = null;   // null : pas encore su ; false : firmware sans gestion des fichiers
+async function majDisque() {
+  const ul = $('l-disque'), pl = $('disque-place'), barre = $('disque-barre');
+  const occupe = x => { barre.style.width = Math.round(100 * x) + '%'; barre.parentElement.setAttribute('aria-valuenow', Math.round(100 * x)); };
+  ul.innerHTML = ''; msg($('m-disque'), '');
+  if (!smp) { disqueOk = null; pl.textContent = 'Connecte le compteur pour voir ses fichiers.'; occupe(0); return; }
+  let l;
+  try { l = await smp.liste(); disqueOk = true; } catch (e) {
+    occupe(0);
+    if (e.rc === 8) { disqueOk = false; pl.textContent = 'La gestion des fichiers demande le firmware 0.10.0 ou plus récent.'; }
+    else pl.textContent = phrase(e);
+    return;
+  }
+  const n = l.sorties || 0;
+  pl.textContent = `${moKo(l.libre)} libres sur ${moKo(l.total)} · ${n} sortie${n > 1 ? 's' : ''} (onglet Sorties)`;
+  occupe(l.total ? 1 - l.libre / l.total : 0);
+  const fichiers = (l.f || []).slice().sort((a, b) => a.n.localeCompare(b.n));
+  if (!fichiers.length) ul.innerHTML = '<li><span>Aucun parcours ni carte sur le compteur</span></li>';
+  for (const f of fichiers) {
+    const li = document.createElement('li'), prov = f.n.startsWith('.');
+    const nom = prov ? f.n.slice(1) : f.n, carte = /\.bncarte$/i.test(f.n), titre = nom.replace(/\.(gpx|bncarte)$/i, '');
+    li.innerHTML = `${ico(carte ? 'i-chip' : 'i-route')}<span>${esc(titre)}<small>${carte ? 'Carte (.bncarte)' : 'Parcours (.gpx)'} · ${ko(f.s)}${prov ? ' · envoi interrompu, pas utilisé' : ''}</small></span>`;
+    const b = document.createElement('button'); b.textContent = 'Supprimer'; b.className = 'suppr';
+    b.setAttribute('aria-label', 'Supprimer du compteur : ' + nom);
+    b.onclick = async () => {
+      if (!await confirmer('Supprimer ' + nom + ' ?', 'Le fichier est effacé du compteur (pas du téléphone). Le compteur redémarre à la déconnexion pour en tenir compte.', 'Supprimer')) return;
+      try { await smp.supprimer('/BN:/' + f.n); toast(nom + ' supprimé du compteur'); } catch (e) { msg($('m-disque'), phrase(e), true); }
+      majDisque();
+    };
+    li.append(b); ul.append(li);
+  }
+  if (l.plus) { const li = document.createElement('li'); li.innerHTML = `<span><small>et ${l.plus} autre${l.plus > 1 ? 's' : ''} fichier${l.plus > 1 ? 's' : ''}</small></span>`; ul.append(li); }
 }
 
 // ---------- Parcours : tracés dans l'appli, GPX importés, envoi au compteur ----------
@@ -202,11 +239,12 @@ async function heros(p) {
     await tracer.chargerMapLibre();
     if (!herosMap) {
       herosMap = new maplibregl.Map({ container: 'planif-fond', style: 'https://styles.maptoolkit.org/summer.json', interactive: false, attributionControl: false, fadeDuration: 0 });
-      herosMap.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
+      // conditions de Maptoolkit : crédits et logo (24 px) visibles en permanence
+      herosMap.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
+      import('../vendor/maptoolkit-logo.js').then(({ MaptoolkitLogoControl }) => herosMap?.addControl(new MaptoolkitLogoControl({ position: 'top-left' }))).catch(() => {});
       herosMap.on('moveend', herosDessin);
       // une tuile ou une police manquante ne doit pas faire échouer la carte : on attend « load », 10 s au plus
       await new Promise((ok, ko) => { herosMap.once('load', ok); setTimeout(() => ko(new Error('délai')), 10000); });
-      document.querySelector('#planif-fond .maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       // fond épuré : seuls les noms de localités restent (ni pays, ni parcs, ni numéros de route, ni lieux-dits)
       for (const l of herosMap.getStyle().layers) {
         if (l.type !== 'symbol') continue;
@@ -310,8 +348,11 @@ async function envoiParcours(p) {
       carteFournie = await telecharger(p.carte, estCarte);
     } catch (e) { toast('Fichiers du parcours indisponibles : ' + phrase(e), true); return; }
   } else gpxTexte = (p.source === 'gpx' && gpxOriginal(p.id)) || P.versGpx(p.nom, p.coords);
+  // trop de points pour la mémoire du compteur : tracé simplifié (la carte reste construite sur l'original)
+  let simp = null;
+  try { simp = P.simplifierGpx(gpxTexte, p.nom); } catch { /* GPX illisible ici : envoyé tel quel */ }
   // le compteur affiche le D+ de la source (BRouter, ou Komoot saisi) au lieu de recalculer le sien
-  const gpxOctets = new TextEncoder().encode(P.avecDenivele(gpxTexte, p.dplus));
+  const gpxOctets = new TextEncoder().encode(P.avecDenivele(simp ? simp.texte : gpxTexte, p.dplus));
   const d = $('envoi'); clearTimeout(tEnvoi); d.hidden = false; requestAnimationFrame(() => d.classList.add('vu'));
   $('envoi-nom').textContent = p.nom; $('envoi-msg').textContent = ''; $('envoi-msg').className = 'msg';
   $('envoi-sans').hidden = true; $('envoi-fin').textContent = 'Annuler'; barreEnvoi(0);
@@ -345,24 +386,40 @@ async function envoiParcours(p) {
     $('envoi-fin').onclick = () => { envoiCtrl.abort(); if (!ecrit) fermerEnvoi(); };
   }
   if (signal.aborted) { fermerEnvoi(); return; }
-  // 2. GPX puis 3. carte, vers le compteur ; taille relue après chaque fichier
   const total = gpxOctets.length + (carte?.length || 0);
+  // firmware 0.10.0 : place vérifiée avant l'envoi, envoi sous un nom provisoire puis renommage
+  let disque = null;
+  try { disque = await smp.liste(); } catch { /* firmware plus ancien : envoi direct */ }
+  if (disque && disque.libre * 1024 < total + 65536) {
+    etapeEnvoi('gpx', 'erreur', 'Place insuffisante');
+    $('envoi-msg').textContent = `Place insuffisante sur le compteur : ${moKo(disque.libre)} libres, ${moKo((total + 65536) / 1024)} nécessaires. Supprime des fichiers dans l'onglet Compteur, puis renvoie.`;
+    $('envoi-msg').className = 'msg err';
+    $('envoi-sans').textContent = 'Voir les fichiers'; $('envoi-sans').hidden = false;
+    $('envoi-sans').onclick = () => { fermerEnvoi(); aller('v-compteur'); majDisque(); };
+    $('envoi-fin').textContent = 'Fermer'; $('envoi-fin').onclick = fermerEnvoi;
+    return;
+  }
+  // 2. GPX puis 3. carte, vers le compteur ; taille relue après chaque fichier
   let annule = false;
   const envoyer = async (e, nom, octets, avant) => {
     etapeEnvoi(e, 'cours', `0 % de ${ko(octets.length)}`);
-    const t0 = Date.now();
+    const t0 = Date.now(), final = '/BN:/' + nom, chemin = disque ? '/BN:/.' + nom : final;
     try {
       ecrit = true;
-      await smp.envoyer('/BN:/' + nom, octets, (o, n) => { etapeEnvoi(e, 'cours', `${Math.round(100 * o / n)} % de ${ko(n)}`); barreEnvoi(.4 + .6 * (avant + o) / total); }, signal);
-      await verifierTaille('/BN:/' + nom, octets.length);
+      await smp.envoyer(chemin, octets, (o, n) => { etapeEnvoi(e, 'cours', `${Math.round(100 * o / n)} % de ${ko(n)}`); barreEnvoi(.4 + .6 * (avant + o) / total); }, signal);
+      await verifierTaille(chemin, octets.length);
+      if (disque) await smp.renommer(chemin, final);   // remplace l'ancienne version d'un coup
       etapeEnvoi(e, 'fait', `${ko(octets.length)} en ${((Date.now() - t0) / 1000).toFixed(1)} s`); return true;
     } catch (err) {
+      if (disque && smp) smp.supprimer(chemin).catch(() => {});   // fichier provisoire incomplet
       if (err.name === 'AbortError') { annule = true; etapeEnvoi(e, 'erreur', 'Annulé'); return false; }
       etapeEnvoi(e, 'erreur', phrase(err)); return false;
     }
   };
   let ok = await envoyer('gpx', base + '.gpx', gpxOctets, 0);
   if (ok && p.dplus != null) etapeEnvoi('gpx', 'fait', document.querySelector('#envoi-etapes [data-e="gpx"] small').textContent + ` · D+ ${P.metres(p.dplus)} transmis`);
+  if (ok && simp) etapeEnvoi('gpx', 'fait', document.querySelector('#envoi-etapes [data-e="gpx"] small').textContent +
+    ` · tracé simplifié : ${simp.avant.toLocaleString('fr-FR')} → ${simp.apres.toLocaleString('fr-FR')} points, écart ≤ ${Math.ceil(simp.ecart)} m`);
   if (ok && carte) ok = await envoyer('bncarte', base + '.bncarte', carte, gpxOctets.length);
   if (ok) {
     barreEnvoi(1); P.marquerEnvoye(p.id); memo.set('dernier', p.nom); majTableau();
@@ -373,9 +430,11 @@ async function envoiParcours(p) {
     $('envoi-fin').textContent = 'Terminer';
     $('envoi-fin').onclick = () => { fermerEnvoi(); lien?.deconnecter(); };
     $('envoi-sans').textContent = 'Rester connecté'; $('envoi-sans').hidden = false; $('envoi-sans').onclick = fermerEnvoi;
+    majDisque();
   } else {
-    $('envoi-msg').textContent = (annule ? 'Envoi annulé.' : 'Envoi interrompu.') +
-      ' Le fichier sur le compteur est incomplet : renvoie le parcours avant de partir.';
+    $('envoi-msg').textContent = (annule ? 'Envoi annulé.' : 'Envoi interrompu.') + (disque
+      ? ' Les fichiers déjà sur le compteur n\'ont pas changé.'
+      : ' Le fichier sur le compteur est incomplet : renvoie le parcours avant de partir.');
     $('envoi-msg').className = 'msg err';
     $('envoi-fin').textContent = 'Fermer'; $('envoi-fin').onclick = fermerEnvoi;
   }
@@ -406,7 +465,11 @@ $('f-parcours').onchange = async ev => {
       li.innerHTML = `${ico('i-chip')}<span>${esc(nom)}<small>0 %</small></span>`;
       const data = new Uint8Array(await f.arrayBuffer());
       if (!estCarte(data)) { li.querySelector('small').innerHTML = '<b class="err">Ce fichier n\'est pas une carte du compteur</b>'; continue; }
-      const r = await envoyerFichier(nom, data, li);
+      // contre-revue R5 : jamais en même temps qu'un envoi de parcours
+      if (envoiEnCours) { li.querySelector('small').innerHTML = '<b class="err">Un envoi est déjà en cours : réessaie après</b>'; continue; }
+      verrouEnvoi(true);
+      let r;
+      try { r = await envoyerFichier(nom, data, li); } finally { verrouEnvoi(false); }
       li.querySelector('small').innerHTML = r.ok ? `<b class="ok">✓ Carte envoyée</b> · ${ko(data.length)} en ${r.s} s` : `<b class="err">${esc(r.t)}</b>`;
       toast(r.ok ? 'Carte envoyée au compteur' : r.t, !r.ok);
     } else toast(f.name + ' : seuls les .gpx et .bncarte sont acceptés', true);
@@ -423,7 +486,7 @@ async function listerSorties() {
     const noms = [...new Set(idx.split('\n').filter(Boolean))].reverse();
     ul.innerHTML = noms.length ? '' : '<li><span>Aucune sortie enregistrée<small>Elles apparaîtront ici après ta première sortie.</small></span></li>';
     nbSorties = noms.length; majTableau();
-    const st = strava.etat();
+    const st = natif ? { connecte: false } : strava.etat();
     const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
     let mois = '';
     for (const n of noms) {
@@ -438,7 +501,18 @@ async function listerSorties() {
       b.textContent = st.connecte ? 'Vers Strava' : 'Enregistrer';
       b.setAttribute('aria-label', (st.connecte ? 'Envoyer à Strava la sortie du ' : 'Enregistrer la sortie du ') + quand);
       b.onclick = () => recupererSortie(n, li, b);
-      li.append(b); ul.append(li);
+      li.append(b);
+      if (disqueOk) {
+        const s = document.createElement('button'); s.textContent = 'Supprimer'; s.className = 'suppr';
+        s.setAttribute('aria-label', 'Supprimer du compteur la sortie du ' + quand);
+        s.onclick = async () => {
+          if (!await confirmer('Supprimer la sortie du ' + quand + ' ?', 'Elle est effacée du compteur. Enregistre-la ou envoie-la à Strava avant, si ce n\'est pas déjà fait.', 'Supprimer')) return;
+          try { await smp.supprimer('/BN:/SORTIES/' + n); li.remove(); nbSorties = Math.max(0, (nbSorties || 1) - 1); majTableau(); toast('Sortie supprimée du compteur'); }
+          catch (e) { li.querySelector('small').innerHTML = `<b class="err">${esc(phrase(e))}</b>`; }
+        };
+        li.append(s);
+      }
+      ul.append(li);
     }
   } catch (e) { ul.innerHTML = `<li class="err">${e.rc === 5 ? 'Aucune sortie sur le compteur' : esc(phrase(e))}</li>`; }
 }
@@ -449,11 +523,15 @@ async function recupererSortie(nom, li, b) {
   try {
     const fit = await smp.recevoir('/BN:/SORTIES/' + nom, (o, n) => { sm.textContent = Math.round(100 * o / (n || o)) + ' %'; });
     // FIT non terminé (taille des données à 0 dans l'en-tête) : sortie en cours ou coupée
-    if (fit.length < 14 || new DataView(fit.buffer, fit.byteOffset).getUint32(4, true) === 0) {
+    if (fit.length < 14) {   // contre-revue R18 : coupée avant la première écriture, rien à récupérer
+      sm.innerHTML = '<b class="err">Sortie interrompue avant son premier enregistrement : fichier vide, illisible</b>';
+      b.disabled = false; return;
+    }
+    if (new DataView(fit.buffer, fit.byteOffset).getUint32(4, true) === 0) {
       sm.innerHTML = '<b class="err">Sortie pas encore terminée sur le compteur : termine-la, puis réessaie</b>';
       b.disabled = false; return;
     }
-    if (strava.etat().connecte) {
+    if (!natif && strava.etat().connecte) {
       const url = await strava.envoyerFit(nom, fit, s => { sm.textContent = 'Strava : ' + s; });
       sm.innerHTML = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Voir sur Strava ↗</a>` : '<b class="ok">Envoyée à Strava</b>';
       li.querySelector('.jour,.mini').classList.add('fait'); toast('Sortie envoyée à Strava');
@@ -469,6 +547,13 @@ async function recupererSortie(nom, li, b) {
 // Strava
 function majStrava() {
   const s = strava.etat();
+  // choix du 27/11 : dans l'appli iPhone, le retour de strava.com vers l'appli n'existe pas encore
+  if (natif) {
+    $('etat-strava').textContent = 'Dans Bluefy';
+    $('strava-natif').hidden = false;
+    for (const id of ['i-cid', 'i-csec', 'b-strava']) $(id).disabled = true;
+    return;
+  }
   $('etat-strava').textContent = s.connecte ? 'Connecté' : s.configure ? 'À connecter' : 'Non configuré';
   $('i-cid').value = s.cid;
 }
