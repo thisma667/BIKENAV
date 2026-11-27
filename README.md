@@ -39,6 +39,10 @@ itinéraires BRouter, recherche de lieux Photon (Komoot).
 
 ## Versions
 
+- **0.6.1** : parcours du projet livrés avec l'appli (`www/parcours/` : Valenciennes ▸ Aix-la-Chapelle et
+  Valenciennes ▸ Londres, GPX + carte du compteur, chiffres Komoot) ; GPX importés avec leurs
+  caractéristiques (distance mesurée sur le GPX, D+ de Komoot saisi, revêtements et types de voie
+  par BRouter en suivant le tracé, profil).
 - **0.6.0** : carte du compteur (.bncarte) fabriquée sur le téléphone — même code que l'outil du Mac,
   porté en JavaScript (`www/js/carte/`), sortie identique octet pour octet ; données OSM par Overpass,
   construction dans un Worker, carte gardée sur le téléphone (IndexedDB), fenêtre d'envoi par étapes.

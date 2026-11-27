@@ -244,3 +244,9 @@ body.trace-ouvert .onglets{display:none}
   .envoi-etapes li{padding:3px 0}
   .envoi .actions{margin-top:8px}
 }
+.t-fiche .actions #t-enreg[hidden]+#t-envoyer{grid-column:1/-1}
+
+/* GPX importé / parcours du projet : pas d'étapes ni d'options, champ D+ Komoot */
+.t-dplus-k{display:none;margin:14px 0 0}
+.tracer.gpx .t-dplus-k{display:block}
+.tracer.gpx .t-detail h3:nth-of-type(4),.tracer.gpx .t-etapes{display:none}

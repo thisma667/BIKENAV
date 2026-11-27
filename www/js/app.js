@@ -138,8 +138,10 @@ function gpxOriginal(id) { try { return localStorage.getItem(GPXK(id)); } catch 
 
 function metaParcours(p) {
   const s = P.SPORTS[p.sport];
+  if (p.source === 'projet') return [p.sourceChiffres || 'Komoot', p.longueur ? P.km(p.longueur) : null, p.dplus != null ? P.metres(p.dplus) + ' D+' : 'D+ à relever'].filter(Boolean).join(' · ') + (p.envoye ? ' · sur le compteur' : '');
+  if (p.source === 'gpx') return ['GPX', p.longueur ? P.km(p.longueur) : null, p.dplus != null ? P.metres(p.dplus) + ' D+' : 'D+ à saisir'].filter(Boolean).join(' · ') + (p.envoye ? ' · sur le compteur' : '');
   return p.source === 'gpx' ? 'GPX importé' + (p.envoye ? ' · sur le compteur' : '')
-    : [s?.court, p.longueur ? P.km(p.longueur) : null, p.dplus != null ? p.dplus + ' m D+' : null].filter(Boolean).join(' · ') + (p.envoye ? ' · sur le compteur' : '');
+    : [s?.court, p.longueur ? P.km(p.longueur) : null, p.dplus != null ? P.metres(p.dplus) + ' D+' : null].filter(Boolean).join(' · ') + (p.envoye ? ' · sur le compteur' : '');
 }
 
 // Carte héros : vraie carte (Maptoolkit, teintée nuit) sous le tracé dessiné en SVG,
@@ -211,7 +213,9 @@ async function heros(p) {
 }
 addEventListener('resize', () => { if ($('v-parcours').classList.contains('active')) heros(herosP); });
 
+let projetFait = false;
 function afficherParcours() {
+  if (!projetFait) { projetFait = true; P.synchroniserProjet().then(c => { if (c && $('v-parcours').classList.contains('active')) afficherParcours(); }); }
   const l = P.liste(), ul = $('l-mes');
   // carte héros : le dernier parcours modifié
   const h = l[0];
@@ -256,7 +260,13 @@ function barreEnvoi(x) { $('envoi-barre').style.width = Math.round(100 * x) + '%
 async function envoyerParcours(p) {
   if (!smp) { toast('Connecte d\'abord le compteur (onglet Compteur)', true); return; }
   const base = tracer.nomFichier(p.nom);
-  const gpxTexte = (p.source === 'gpx' && gpxOriginal(p.id)) || P.versGpx(p.nom, p.coords);
+  let gpxTexte, carteFournie = null;
+  if (p.source === 'projet') {     // parcours du projet : GPX et carte livrés avec l'appli
+    try {
+      gpxTexte = await (await fetch(p.gpx)).text();
+      carteFournie = new Uint8Array(await (await fetch(p.carte)).arrayBuffer());
+    } catch { toast('Fichiers du parcours indisponibles : vérifie la connexion', true); return; }
+  } else gpxTexte = (p.source === 'gpx' && gpxOriginal(p.id)) || P.versGpx(p.nom, p.coords);
   const gpxOctets = new TextEncoder().encode(gpxTexte);
   const d = $('envoi'); d.hidden = false; requestAnimationFrame(() => d.classList.add('vu'));
   $('envoi-nom').textContent = p.nom; $('envoi-msg').textContent = ''; $('envoi-msg').className = 'msg';
@@ -266,7 +276,8 @@ async function envoyerParcours(p) {
   let carte = null;
   // 1. carte du compteur
   etapeEnvoi('carte', 'cours', 'Préparation');
-  try {
+  if (carteFournie) { carte = carteFournie; etapeEnvoi('carte', 'fait', `Fournie avec le parcours · ${ko(carte.length)}`); }
+  else try {
     // chargé à la demande : un souci dans la fabrique de carte ne bloque jamais le reste de l'appli
     const { fabriquerCarteGpx } = await import('./carte-tel.js');
     const r = await fabriquerCarteGpx(gpxTexte, { nom: p.nom, cle: p.id + ':' + (p.maj || 0), signal, surEtape: x => {
@@ -322,7 +333,7 @@ $('f-parcours').onchange = async ev => {
       const texte = await f.text(), g = P.lireGpx(texte);
       if (g.coords.length < 2) { toast(f.name + ' : aucun tracé trouvé dans ce GPX', true); continue; }
       const id = P.nouvelId();
-      P.enregistrer({ id, source: 'gpx', nom: g.nom || nom.replace(/\.gpx$/, '').replace(/[_-]+/g, ' '), sport: null, coords: P.alleger(g.coords), cree: Date.now() });
+      P.enregistrer({ id, source: 'gpx', nom: g.nom || nom.replace(/\.gpx$/, '').replace(/[_-]+/g, ' '), sport: null, coords: P.alleger(g.coords), longueur: Math.round(P.longueurGpx(g.coords)), dplus: null, cree: Date.now() });
       try { localStorage.setItem(GPXK(id), texte); } catch { /* trop gros : on renverra le tracé allégé */ }
       toast('Ajouté à « Mes parcours »');
     } else if (/\.bncarte$/.test(nom)) {

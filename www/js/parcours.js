@@ -28,6 +28,33 @@ export function marquerEnvoye(id) {
   const l = liste(); const p = l.find(x => x.id === id);
   if (p) { p.envoye = Date.now(); ecrire(l); }
 }
+// Parcours du projet livrés avec l'appli (www/parcours/manifest.json) : ajoutés à
+// « Mes parcours » au premier lancement, puis tenus à jour (chiffres Komoot du manifeste).
+export async function synchroniserProjet() {
+  let m;
+  try { m = await (await fetch('parcours/manifest.json', { cache: 'no-cache' })).json(); } catch { return false; }
+  // préparer d'abord (réseau), puis relire la liste juste avant d'écrire : une action faite
+  // pendant le téléchargement (import, enregistrement) n'est jamais écrasée
+  const prets = [];
+  for (const q of m.parcours || []) {
+    const ex = liste().find(x => x.id === q.id);
+    if (ex && ex.version === m.version) continue;
+    let coords = ex?.coords;
+    if (!coords) { try { coords = alleger(lireGpx(await (await fetch(q.gpx)).text()).coords); } catch { continue; } }
+    prets.push({ q, coords });
+  }
+  if (!prets.length) return false;
+  const l = liste();
+  for (const { q, coords } of prets) {
+    const i = l.findIndex(x => x.id === q.id), ex = i >= 0 ? l[i] : null;
+    const p = { ...(ex || { cree: Date.now() }), source: 'projet', nom: q.nom, sport: q.sport, gpx: q.gpx, carte: q.carte,
+      longueur: q.longueur, dplus: ex?.dplus ?? q.dplus, sourceChiffres: q.source_chiffres, version: m.version, id: q.id, coords };
+    if (i >= 0) l[i] = p; else l.push(p);
+  }
+  ecrire(l);
+  return true;
+}
+
 export const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 // Allège un tracé pour le stockage : garde un point tous les ~10 m au plus.
@@ -90,6 +117,28 @@ export function repartition(messages) {
 }
 
 export const km = m => m < 100 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 100000 ? 1 : 0).replace('.', ',') + ' km';
+// Longueur géométrique d'un tracé GPX (haversine, rayon moyen) : méthode retenue pour les
+// distances des GPX (contexte-velo : « exactes, fiables »). Le D+ ne se recalcule pas.
+export function longueurGpx(coords) {
+  const R = 6371008.8, r = Math.PI / 180; let L = 0;
+  for (let i = 1; i < coords.length; i++) {
+    const [lo1, la1] = coords[i - 1], [lo2, la2] = coords[i];
+    const a = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2;
+    L += 2 * R * Math.asin(Math.sqrt(a));
+  }
+  return L;
+}
+// Points de passage tous les `pas` m le long du tracé, pour que BRouter le suive
+export function jalons(coords, pas = 1500) {
+  const out = [coords[0]]; let acc = 0;
+  for (let i = 1; i < coords.length; i++) {
+    acc += longueurGpx([coords[i - 1], coords[i]]);
+    if (acc >= pas) { out.push(coords[i]); acc = 0; }
+  }
+  if (out.at(-1) !== coords.at(-1)) out.push(coords.at(-1));
+  return out;
+}
+export const metres = m => Math.round(m).toLocaleString('fr-FR') + ' m';
 export const pourcent = (x, tot) => { const p = 100 * x / tot; return p > 0 && p < 1 ? '< 1 %' : Math.round(p) + ' %'; };
 export const duree = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; };
 

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "note": "Parcours du projet BikeNav, livrés avec l'appli. Chiffres : ceux relevés dans Komoot (contexte-velo-claude-code.md) ; null = à relever dans Komoot.",
+  "parcours": [
+    { "id": "projet-aix", "nom": "Valenciennes à Aix-la-Chapelle", "sport": "route",
+      "gpx": "parcours/valenciennes-aix.gpx", "carte": "parcours/valenciennes-aix.bncarte",
+      "longueur": 247000, "dplus": 1550, "source_chiffres": "Komoot" },
+    { "id": "projet-londres", "nom": "Valenciennes à Londres", "sport": "route",
+      "gpx": "parcours/valenciennes-londres.gpx", "carte": "parcours/valenciennes-londres.bncarte",
+      "longueur": 337000, "dplus": null, "source_chiffres": "Komoot" }
+  ]
+}

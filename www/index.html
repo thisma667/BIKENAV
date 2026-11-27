@@ -142,7 +142,7 @@
         <button role="radio" data-theme="signal" aria-checked="false"><i></i>Signal</button>
       </div>
     </div>
-    <p class="pied">BikeNav Compagnon 0.6.0</p>
+    <p class="pied">BikeNav Compagnon 0.6.1</p>
   </section>
 </main>
 
@@ -182,6 +182,7 @@
     </dl>
     <div class="t-detail" id="t-detail">
       <label class="champ t-nom">Nom<input id="t-nom" maxlength="60" autocomplete="off"></label>
+      <label class="champ t-dplus-k">D+ affiché par Komoot (m)<input id="t-dplus-saisi" type="number" inputmode="numeric" min="0" max="20000" placeholder="ex. 1550"></label>
       <h3>Profil</h3>
       <div class="profil-alt" id="t-profil" role="img" aria-label="Profil d'altitude"><svg id="t-alt" preserveAspectRatio="none"></svg><span class="bulle" id="t-bulle"></span></div>
       <ul class="t-legende" aria-label="Pentes"><li><i class="p0"></i>&lt; 3 %</li><li><i class="p1"></i>3 à 6 %</li><li><i class="p2"></i>6 à 10 %</li><li><i class="p3"></i>&gt; 10 %</li></ul>
@@ -198,7 +199,7 @@
         <button id="t-gpx"><svg><use href="#i-share"/></svg>Exporter GPX</button>
       </div>
       <label class="t-bascule"><input type="checkbox" id="t-calme"><span>Éviter les routes fréquentées</span></label>
-      <p class="source">Distance, dénivelé, durée, revêtements et types de voie : calculés par BRouter d'après OpenStreetMap. Recherche : Photon (Komoot).</p>
+      <p class="source">Itinéraire tracé ici : distance, dénivelé, durée, revêtements et types de voie calculés par BRouter (OpenStreetMap). GPX importé : distance mesurée sur le GPX, D+ de Komoot saisi, revêtements et types de voie : proportions de BRouter en suivant le tracé (approché), ramenées à la distance du GPX. Recherche : Photon (Komoot).</p>
       <button id="t-suppr" class="t-suppr" hidden><svg><use href="#i-trash"/></svg>Supprimer ce parcours</button>
     </div>
     <div class="actions">

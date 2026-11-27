@@ -77,13 +77,15 @@ export async function ouvrir(p = null, depart = null) {   // depart : « lon,lat
     E.trace = p.coords ? { coords: p.coords, longueur: p.longueur, dplus: p.dplus, duree: p.duree, rep: p.rep } : null;
   }
   $('t-nom').value = E.nom; $('t-calme').checked = E.calme;
-  $('t-suppr').hidden = !E.id;
-  t.classList.toggle('gpx', E.source === 'gpx');
+  $('t-suppr').hidden = !E.id || E.source === 'projet';
+  t.classList.toggle('gpx', E.source === 'gpx' || E.source === 'projet');
   majSports(); deplier(false);
   try { await pret; } catch { return; }
   map.resize();
   majReperes(); dessiner(); majFiche();
   if (E.trace) cadrer(false);
+  $('t-dplus-saisi').value = p?.dplus ?? '';
+  if (p && (p.source === 'gpx' || p.source === 'projet') && !p.rep) suivre(p);
   if (depart && !p) {
     for (const s of depart.split(';')) { const ll = s.split(',').map(Number); if (ll.length === 2 && ll.every(isFinite)) { E.pts.push({ ll, nom: null }); } }
     E.pts.forEach(nommer); await calculer(); cadrer(false);
@@ -181,6 +183,25 @@ async function calculer() {
   majFiche();
 }
 
+// ---------- GPX importé : revêtements et types de voie par BRouter, en suivant le tracé ----------
+async function suivre(p) {
+  const pts = P.jalons(p.coords, 1000).map(c => c[0].toFixed(6) + ',' + c[1].toFixed(6)).join('|');
+  $('t-fiche').classList.add('calcul');
+  try {
+    const r = await fetch(`${BROUTER}?lonlats=${pts}&profile=${P.SPORTS[p.sport || 'route'].profil}&alternativeidx=0&format=geojson`);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const brut = P.repartition((await r.json()).features[0].properties.messages);
+    // BRouter ne colle pas toujours au GPX (détours de quelques %) : on garde ses proportions,
+    // ramenées à la longueur du GPX pour que les km s'additionnent à la distance affichée
+    const tot = brut ? brut.surfaces.reduce((x, e) => x + e[1], 0) : 0, k = tot && p.longueur ? p.longueur / tot : 1;
+    const rep = brut && { surfaces: brut.surfaces.map(([n, m]) => [n, m * k]), voies: brut.voies.map(([n, m]) => [n, m * k]), approche: true };
+    if (E.id !== p.id || !E.trace) return;
+    E.trace.rep = rep; repartitions();
+    const l = P.liste(), q = l.find(x => x.id === p.id); if (q) { q.rep = rep; P.enregistrer(q); }
+  } catch { /* hors ligne : on réessaiera à la prochaine ouverture */ }
+  finally { $('t-fiche').classList.remove('calcul'); }
+}
+
 // ---------- affichage ----------
 function aide(t, err) { const a = $('t-aide'); a.textContent = t; a.classList.toggle('err', !!err); }
 
@@ -190,16 +211,17 @@ function poser(el, v) {
 }
 
 function majFiche() {
-  const tr = E.trace, gpx = E.source === 'gpx';
-  poser($('t-dist'), tr && !gpx ? P.km(tr.longueur) : '—');
-  poser($('t-dplus'), tr && !gpx ? tr.dplus + ' m' : '—');
+  const tr = E.trace, gpx = E.source === 'gpx' || E.source === 'projet', projet = E.source === 'projet';
+  poser($('t-dist'), tr && tr.longueur ? P.km(tr.longueur) : '—');
+  poser($('t-dplus'), tr && tr.dplus != null ? P.metres(tr.dplus) : '—');
   poser($('t-duree'), tr && !gpx && tr.duree ? '≈ ' + P.duree(tr.duree) : '—');
   $('t-annuler').disabled = !E.pts.length || gpx;
   for (const id of ['t-boucle', 't-aller', 't-inverser']) $(id).disabled = E.pts.length < 2 || gpx;
-  $('t-enreg').disabled = !tr; $('t-envoyer').disabled = !tr; $('t-gpx').disabled = !tr;
+  $('t-enreg').disabled = !tr; $('t-enreg').hidden = E.source === 'projet'; $('t-envoyer').disabled = !tr; $('t-gpx').disabled = !tr;
   $('t-fiche').classList.toggle('sans-trace', !tr);
   if (!$('t-aide').classList.contains('err') || tr) {
-    aide(gpx ? 'GPX importé : sa distance et son dénivelé sont ceux de Komoot.'
+    aide(projet ? 'Parcours du projet : distance et dénivelé relevés dans Komoot' + (tr?.dplus == null ? ' (D+ à saisir dans le détail).' : '.')
+      : gpx ? 'GPX importé : distance mesurée sur le tracé du GPX' + (tr?.dplus == null ? ' ; D+ de Komoot à saisir dans le détail.' : ' ; D+ saisi depuis Komoot.')
       : !E.pts.length ? 'Touche la carte ou cherche un lieu pour poser le départ.'
       : E.pts.length === 1 ? 'Départ posé. Touche la carte pour la prochaine étape.'
       : estBoucle() ? 'Boucle fermée. Glisse un repère pour modifier le tracé.'
@@ -378,6 +400,14 @@ function brancher() {
   };
   $('t-inverser').onclick = () => { E.pts.reverse(); calculer(); };
   $('t-nom').oninput = e => { E.nom = e.target.value; E.nomAuto = !E.nom.trim(); };
+  $('t-dplus-saisi').onchange = e => {
+    const v = e.target.value.trim() === '' ? null : Math.round(+e.target.value);
+    if (v != null && !(v >= 0 && v < 20000)) { opts.toast?.('D+ invalide', true); return; }
+    if (E.trace) E.trace.dplus = v;
+    const l = P.liste(), q = l.find(x => x.id === E.id);
+    if (q) { q.dplus = v; P.enregistrer(q); opts.surChange?.(); }
+    majFiche(); opts.toast?.(v == null ? 'D+ effacé' : 'D+ Komoot enregistré');
+  };
   const zone = $('t-profil');
   zone.addEventListener('pointerdown', e => { zone.setPointerCapture(e.pointerId); viser(e); });
   zone.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'mouse') viser(e); });
@@ -409,6 +439,7 @@ export const nomFichier = nom => nom.normalize('NFD').replace(/[\u0300-\u036f]/g
 
 function garder() {
   if (!E.trace) return false;
+  if (E.source === 'projet') return true;   // livré avec l'appli : déjà dans « Mes parcours »
   if (!E.nom.trim()) { E.nom = E.source === 'gpx' ? 'Parcours importé' : 'Parcours du ' + new Date().toLocaleDateString('fr-FR'); $('t-nom').value = E.nom; }
   E.id ??= P.nouvelId();
   const ok = P.enregistrer({
