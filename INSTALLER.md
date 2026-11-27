@@ -29,7 +29,7 @@ avec ton identifiant Apple (gratuit). Il faut **un Mac** avec AltServer.
 ### 1. Récupérer le fichier BikeNav.ipa
 
 GitHub compile l'appli tout seul à chaque modification du dépôt (tâche « Appli iPhone
-(ipa non signé) » dans l'onglet **Actions**, environ 15 minutes) et la publie.
+(ipa non signé) » dans l'onglet **Actions**, environ 2 minutes) et la publie.
 
 1. Sur l'iPhone, ouvre **https://github.com/thisma667/BIKENAV/releases/latest**
    dans Safari.
@@ -62,9 +62,9 @@ En résumé :
 3. Ouvre BikeNav. La première connexion au compteur demande l'accès Bluetooth (accepte),
    puis le **code** à 6 chiffres affiché par le compteur.
 
-BikeNav se déclare auprès d'iOS pour les fichiers `.gpx` : il devrait apparaître dans le bouton de
-partage d'un fichier `.gpx` (Fichiers, Mail…). La prise en charge du fichier reçu par
-l'appli elle-même reste à vérifier sur l'iPhone.
+Pour importer un GPX, passe par **Importer** dans l'onglet Parcours. Depuis la 0.7.1, BikeNav
+ne se propose plus dans « Ouvrir dans… » pour les `.gpx` : l'appli ne savait pas encore traiter
+le fichier reçu. Ce sera rétabli avec la feuille de partage Komoot.
 
 ### 4. Les limites du compte Apple gratuit
 
@@ -95,11 +95,36 @@ Télécharge le nouveau `BikeNav.ipa` (étape 1) et réinstalle-le par le **+** 
    parcours, demandées à Overpass), puis envoie le GPX et la carte (compteur connecté, pas
    pendant une sortie). La carte reste sur le téléphone : un nouvel envoi se fait sans réseau.
    Sans réseau ou si Overpass est saturé : « Envoyer sans carte » (virages et montées,
-   sans fond de carte ni numéros de sortie).
+   sans numéros de sortie ; si le compteur garde une ancienne carte du même nom, il l'affiche).
+6. En fin d'envoi, touche **Terminer** : le compteur se déconnecte, redémarre et charge le
+   parcours. Il ne relit ses parcours qu'à ce moment-là. **Annuler** arrête l'envoi, mais le
+   fichier déjà commencé reste incomplet sur le compteur : renvoie-le avant de partir.
 
 Distance, dénivelé, durée, revêtements et types de voie sont ceux calculés par BRouter.
-Un GPX importé de Komoot garde ses propres chiffres (ceux de Komoot) : l'appli n'en affiche pas.
+Un GPX importé affiche la distance mesurée sur son tracé, le D+ affiché par Komoot (à saisir
+dans le détail du parcours) et les revêtements calculés par BRouter en suivant le tracé. Ce D+
+part avec le GPX vers le compteur (firmware 0.9.0 ou plus).
 Le tracé demande du réseau (carte, calcul, recherche) ; les parcours enregistrés restent
 consultables et envoyables sans réseau.
 Sources : carte Maptoolkit (par défaut) ou OpenFreeMap (style Liberty), données © contributeurs
 OpenStreetMap ; itinéraires BRouter ; recherche Photon (Komoot).
+
+## Strava
+
+1. Sur https://www.strava.com/settings/api, crée une « appli API ». **Domaine de rappel** :
+   `thisma667.github.io`.
+2. Dans BikeNav, Réglages ▸ Compte Strava : colle le Client ID et le Client Secret, puis
+   **Connecter Strava**. Ils restent sur ce téléphone (Strava n'offre pas d'autre méthode pour
+   une appli sans serveur). **Oublier Strava sur ce téléphone** les efface.
+3. Onglet Sorties ▸ **Vers Strava**. Une sortie pas encore terminée sur le compteur n'est pas
+   envoyée.
+
+Pour l'instant, Strava se connecte depuis le site dans **Bluefy**. Dans l'appli installée par
+AltStore, le retour de strava.com vers l'appli n'est pas encore en place.
+
+## Mettre à jour le firmware du compteur
+
+Réglages ▸ **Choisir le firmware** (`zephyr.signed.bin`). L'appli affiche la version du fichier
+et celle du compteur, puis demande une confirmation. La nouvelle version **remplace** l'ancienne :
+il n'y a pas de retour arrière automatique. Si elle ne démarre pas, il faut réparer le compteur
+par le câble USB. Refusé pendant une sortie.

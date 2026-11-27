@@ -69,8 +69,10 @@ export function alleger(coords) {
   return out.map(c => c.length > 2 ? [+c[0].toFixed(6), +c[1].toFixed(6), Math.round(c[2])] : [+c[0].toFixed(6), +c[1].toFixed(6)]);
 }
 
+// Échappe un texte venu de l'extérieur (nom de GPX, saisie, service) avant de l'insérer en HTML ou en XML
+export const esc = s => String(s ?? '').replace(/[<&>"']/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 export function versGpx(nom, coords) {
-  const esc = s => s.replace(/[<&>"]/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;' }[c]));
   const pts = coords.map(c => `<trkpt lat="${c[1].toFixed(6)}" lon="${c[0].toFixed(6)}">${c[2] != null ? `<ele>${c[2]}</ele>` : ''}</trkpt>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="BikeNav Compagnon (BRouter)" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${esc(nom)}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>\n`;
 }
@@ -106,7 +108,7 @@ export function lireGpx(texte) {
     const e = p.querySelector('ele');
     const c = [+p.getAttribute('lon'), +p.getAttribute('lat')];
     if (e) c.push(+e.textContent); return c;
-  }).filter(c => isFinite(c[0]) && isFinite(c[1]));
+  }).filter(c => isFinite(c[0]) && isFinite(c[1]) && Math.abs(c[1]) <= 90 && Math.abs(c[0]) <= 180);
   return { nom, coords: pts };
 }
 

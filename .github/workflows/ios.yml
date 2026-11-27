@@ -48,8 +48,11 @@ jobs:
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
-      - name: Test hors ligne du transport Bluetooth
-        run: node test/test_transport.mjs
+      - name: Essais hors ligne (transport Bluetooth, D+ dans le GPX, textes échappés)
+        run: |
+          node test/test_transport.mjs
+          node test/test_denivele.mjs
+          node test/test_securite.mjs
 
       - name: Projet iOS (Capacitor)
         env:
@@ -121,6 +124,10 @@ jobs:
         run: |
           IPA="$RUNNER_TEMP/ipa/BikeNav.ipa"
           NOTE="BikeNav.ipa compilé le $(date -u '+%d/%m/%Y à %H:%M UTC') depuis ${GITHUB_SHA::7} (compilation n° ${{ github.run_number }}). À installer avec AltStore : My Apps ▸ + ▸ BikeNav.ipa."
-          # une seule publication, refaite à chaque compilation réussie
-          gh release delete derniere --yes --cleanup-tag 2>/dev/null || true
-          gh release create derniere "$IPA" --title "Dernière version" --notes "$NOTE" --target "$GITHUB_SHA" --latest
+          # une seule publication : le fichier est remplacé en place, jamais de moment sans .ipa
+          if gh release view derniere >/dev/null 2>&1; then
+            gh release upload derniere "$IPA" --clobber
+            gh release edit derniere --notes "$NOTE" --latest
+          else
+            gh release create derniere "$IPA" --title "Dernière version" --notes "$NOTE" --target "$GITHUB_SHA" --latest
+          fi

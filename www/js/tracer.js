@@ -153,8 +153,8 @@ function majEtapes() {
   const ol = $('t-etapes');
   ol.innerHTML = E.pts.map((p, i) => {
     const fin = i === E.pts.length - 1 && i > 0, rol = i === 0 ? 'Départ' : fin ? (estBoucle() ? 'Retour au départ' : 'Arrivée') : 'Étape ' + i;
-    return `<li><span class="t-pastille${i === 0 ? ' depart' : fin ? ' arrivee' : ''}">${i === 0 ? 'D' : fin ? 'A' : i}</span><span>${p.nom || 'Point sur la carte'}<small>${rol}</small></span>` +
-      (E.source === 'trace' ? `<button data-suppr="${i}" aria-label="Retirer : ${rol}${p.nom ? ', ' + p.nom : ''}"><svg><use href="#i-x"/></svg></button>` : '') + '</li>';
+    return `<li><span class="t-pastille${i === 0 ? ' depart' : fin ? ' arrivee' : ''}">${i === 0 ? 'D' : fin ? 'A' : i}</span><span>${p.nom ? P.esc(p.nom) : 'Point sur la carte'}<small>${rol}</small></span>` +
+      (E.source === 'trace' ? `<button data-suppr="${i}" aria-label="Retirer : ${rol}${p.nom ? ', ' + P.esc(p.nom) : ''}"><svg><use href="#i-x"/></svg></button>` : '') + '</li>';
   }).join('') || '<li class="vide">Touche la carte ou cherche un lieu pour poser le départ.</li>';
 }
 
@@ -342,7 +342,7 @@ async function chercher(q) {
     ul.innerHTML = f.map((x, i) => {
       const p = x.properties, titre = [p.name, p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street].filter(Boolean)[0] || p.city;
       const sous = [p.postcode, p.city !== titre ? p.city : null, p.state].filter(Boolean).join(' ');
-      return `<li role="option" data-i="${i}" tabindex="-1"><svg><use href="#i-pin"/></svg><span>${titre || 'Lieu'}<small>${sous}</small></span></li>`;
+      return `<li role="option" data-i="${i}" tabindex="-1"><svg><use href="#i-pin"/></svg><span>${titre ? P.esc(titre) : 'Lieu'}<small>${P.esc(sous)}</small></span></li>`;
     }).join('') || '<li class="vide">Aucun lieu trouvé. Essaie avec le nom de la commune.</li>';
     ul.hidden = false; $('t-q').setAttribute('aria-expanded', 'true');
     ul.onclick = ev => {
@@ -405,7 +405,11 @@ function brancher() {
     if (v != null && !(v >= 0 && v < 20000)) { opts.toast?.('D+ invalide', true); return; }
     if (E.trace) E.trace.dplus = v;
     const l = P.liste(), q = l.find(x => x.id === E.id);
-    if (q) { q.dplus = v; P.enregistrer(q); opts.surChange?.(); }
+    if (q) {
+      q.dplus = v;
+      if (!P.enregistrer(q)) { opts.toast?.('Mémoire du téléphone pleine : D+ non enregistré', true); return; }
+      opts.surChange?.();
+    }
     majFiche(); opts.toast?.(v == null ? 'D+ effacé' : 'D+ Komoot enregistré');
   };
   const zone = $('t-profil');
@@ -442,12 +446,15 @@ function garder() {
   if (E.source === 'projet') return true;   // livré avec l'appli : déjà dans « Mes parcours »
   if (!E.nom.trim()) { E.nom = E.source === 'gpx' ? 'Parcours importé' : 'Parcours du ' + new Date().toLocaleDateString('fr-FR'); $('t-nom').value = E.nom; }
   E.id ??= P.nouvelId();
-  const ok = P.enregistrer({
+  // GPX importé : le tracé ne change pas, on garde ses chiffres (distance du GPX, D+ Komoot
+  // saisi) et la marque « sur le compteur » ; seuls le nom et les revêtements sont mis à jour
+  const ex = P.liste().find(x => x.id === E.id);
+  const ok = P.enregistrer(E.source === 'gpx' && ex ? { ...ex, nom: E.nom.trim(), rep: E.trace.rep || ex.rep || null } : {
     id: E.id, source: E.source, nom: E.nom.trim(), sport: E.sport, calme: E.calme,
     pts: E.pts.map(p => ({ ll: p.ll.map(v => +v.toFixed(6)), nom: p.nom })),
     coords: E.source === 'gpx' ? E.trace.coords : P.alleger(E.trace.coords),
-    longueur: E.source === 'gpx' ? null : E.trace.longueur, dplus: E.source === 'gpx' ? null : E.trace.dplus,
-    duree: E.source === 'gpx' ? null : E.trace.duree, rep: E.trace.rep || null, cree: Date.now(),
+    longueur: E.source === 'gpx' ? null : E.trace.longueur, dplus: E.source === 'gpx' ? E.trace.dplus ?? null : E.trace.dplus,
+    duree: E.source === 'gpx' ? null : E.trace.duree, rep: E.trace.rep || null, cree: ex?.cree ?? Date.now(),
   });
   if (!ok) { opts.toast?.('Mémoire du téléphone pleine : supprime un ancien parcours', true); return false; }
   $('t-suppr').hidden = false; opts.surChange?.();

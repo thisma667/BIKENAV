@@ -1,6 +1,6 @@
 {
   "name": "bikenav-compagnon",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "type": "module",
   "description": "Appli compagnon du compteur BikeNav (Web Bluetooth dans Bluefy, ou appli iPhone Capacitor)",

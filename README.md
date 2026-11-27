@@ -39,6 +39,20 @@ itinéraires BRouter, recherche de lieux Photon (Komoot).
 
 ## Versions
 
+- **0.7.1** (27/11/2026) : corrections de l'audit complet de la première version de test.
+  - Sécurité : textes venus d'un fichier ou d'un service échappés ; politique de sécurité (CSP)
+    qui n'autorise que les scripts de l'appli et les serveurs listés ; Strava avec `state`,
+    secret masqué, « Oublier Strava ».
+  - Envoi au compteur : un seul à la fois, « Annuler » arrête vraiment l'envoi, taille relue
+    sur le compteur après chaque fichier, messages exacts après une coupure ou une annulation,
+    « Terminer » déconnecte pour que le compteur charge le parcours, fichiers du projet vérifiés
+    (une page 404 ne part plus comme carte).
+  - Mise à jour du firmware : confirmation avec les versions et la taille, seconde confirmation
+    pour une version plus ancienne, texte exact (pas de retour arrière automatique).
+  - Le D+ saisi sur un GPX importé n'est plus effacé par le Tracer ; mémoire pleine signalée ;
+    une sortie pas encore terminée n'est pas envoyée à Strava ; coordonnées impossibles refusées ;
+    cibles tactiles de 44 px ; VoiceOver dans les fenêtres ; messages sans jargon.
+  - CI : essais D+ et sécurité ajoutés ; l'ipa publié est remplacé en place.
 - **0.7.0** (27/11/2026) : le D+ du parcours (BRouter pour un tracé, Komoot saisi pour un GPX importé
   ou un parcours du projet) part avec le GPX vers le compteur (`<metadata><extensions>`,
   élément `bikenav:denivele_m`, espace `https://thisma667.github.io/BIKENAV/gpx/1`) ; avec le

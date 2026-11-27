@@ -4,9 +4,9 @@
 - NSBluetoothAlwaysUsageDescription : texte affiché par iOS à la demande d'accès Bluetooth ;
 - NSLocationWhenInUseUsageDescription : position pour le départ d'un itinéraire ;
 - CFBundleShortVersionString : version de package.json ;
-- CFBundleDocumentTypes + UTImportedTypeDeclarations : l'appli apparaît dans la feuille
-  de partage / « Ouvrir dans… » pour les fichiers .gpx (copiés dans l'appli, pas ouverts
-  sur place).
+- CFBundleDocumentTypes + UTImportedTypeDeclarations : seulement si PARTAGE_GPX est vrai.
+  Coupé en 0.7.1 : l'appli ne sait pas encore traiter un .gpx reçu par « Ouvrir dans… »
+  (audit du 27/11) ; à rallumer avec la feuille de partage Komoot.
 
 Idempotent : relancer le script ne duplique rien.
 Usage : python3 ajuster_info_plist.py ios/App/App/Info.plist
@@ -22,6 +22,7 @@ except (OSError, KeyError, ValueError):
     VERSION = None
 
 UTI_GPX = 'com.topografix.gpx'
+PARTAGE_GPX = False
 
 DOC_GPX = {
     'CFBundleTypeName': 'Trace GPX',
@@ -54,13 +55,21 @@ def ajuster(chemin):
 
     docs = [d for d in pl.get('CFBundleDocumentTypes', [])
             if UTI_GPX not in d.get('LSItemContentTypes', [])]
-    docs.append(DOC_GPX)
-    pl['CFBundleDocumentTypes'] = docs
+    if PARTAGE_GPX:
+        docs.append(DOC_GPX)
+    if docs:
+        pl['CFBundleDocumentTypes'] = docs
+    else:
+        pl.pop('CFBundleDocumentTypes', None)
 
     types = [t for t in pl.get('UTImportedTypeDeclarations', [])
              if t.get('UTTypeIdentifier') != UTI_GPX]
-    types.append(TYPE_GPX)
-    pl['UTImportedTypeDeclarations'] = types
+    if PARTAGE_GPX:
+        types.append(TYPE_GPX)
+    if types:
+        pl['UTImportedTypeDeclarations'] = types
+    else:
+        pl.pop('UTImportedTypeDeclarations', None)
 
     with open(chemin, 'wb') as f:
         plistlib.dump(pl, f, sort_keys=False)

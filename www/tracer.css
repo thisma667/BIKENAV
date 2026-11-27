@@ -65,7 +65,7 @@ body.trace-ouvert .onglets{display:none}
 .t-res .vide{color:var(--texte-2);cursor:default}
 .t-sports{position:absolute;z-index:3;left:0;right:0;top:calc(62px + env(safe-area-inset-top));display:flex;gap:6px;padding:4px calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left));
   background:linear-gradient(160deg,var(--bandeau-1),var(--bandeau-2))}
-.t-sports button{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:10px;border:0;
+.t-sports button{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:10px;border:0;
   background:none;color:rgba(255,255,255,.62);font:500 14px var(--police);letter-spacing:.1px;transition:background-color .25s,color .25s,transform .25s cubic-bezier(.3,1.6,.5,1)}
 .t-sports button svg{width:20px;height:20px;stroke-width:1.6}
 .t-sports button::after{content:"";position:absolute;left:28%;right:28%;bottom:3px;height:2px;border-radius:1px;background:#fff;transform:scaleX(0);transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
@@ -250,3 +250,9 @@ body.trace-ouvert .onglets{display:none}
 .t-dplus-k{display:none;margin:14px 0 0}
 .tracer.gpx .t-dplus-k{display:block}
 .tracer.gpx .t-detail h3:nth-of-type(4),.tracer.gpx .t-etapes{display:none}
+
+/* 0.7.1 : cibles tactiles d'au moins 44 px (boutons des listes), boutons désactivés pendant un envoi */
+.liste li > button:not(.lien-parcours){min-height:44px}
+.liste li > button:disabled{opacity:.45}
+.liste li button.lien-parcours{min-height:44px}
+.t-poignee{position:relative}.t-poignee::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}

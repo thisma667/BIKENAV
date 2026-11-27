@@ -8,11 +8,18 @@ export function etat() { const s = lire(); return { configure: !!(s.cid && s.cse
 
 export function configurer(cid, csec) { ecrire({ ...lire(), cid: String(cid).trim(), csec: String(csec).trim() }); }
 
+export function oublier() { try { localStorage.removeItem(K); } catch { /* */ } }
+
+// Jeton anti-falsification (« state ») : un ?code= qui n'a pas été demandé par cette page est refusé
+const KS = 'bikenav.strava.state';
 export function connecter() {
   const s = lire();
+  const etatOAuth = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+  try { sessionStorage.setItem(KS, etatOAuth); } catch { /* */ }
   const retour = location.origin + location.pathname;
   location.href = 'https://www.strava.com/oauth/mobile/authorize?client_id=' + encodeURIComponent(s.cid) +
-    '&redirect_uri=' + encodeURIComponent(retour) + '&response_type=code&approval_prompt=auto&scope=activity:write';
+    '&redirect_uri=' + encodeURIComponent(retour) + '&response_type=code&approval_prompt=auto&scope=activity:write' +
+    '&state=' + etatOAuth;
 }
 
 async function jeton(params) {
@@ -29,9 +36,15 @@ async function jeton(params) {
 
 // Au retour de strava.com : ?code=… dans l'adresse
 export async function retourOAuth() {
-  const u = new URL(location.href), code = u.searchParams.get('code');
-  if (!code) return false;
-  history.replaceState(null, '', u.pathname);
+  const u = new URL(location.href), code = u.searchParams.get('code'), recu = u.searchParams.get('state');
+  if (!code && !u.searchParams.has('error')) return false;
+  let attendu = null;
+  try { attendu = sessionStorage.getItem(KS); sessionStorage.removeItem(KS); } catch { /* */ }
+  // l'adresse est nettoyée en gardant les autres paramètres (?demo…)
+  for (const k of ['code', 'state', 'scope', 'error']) u.searchParams.delete(k);
+  history.replaceState(null, '', u.pathname + u.search);
+  if (!code) throw new Error('Connexion Strava refusée');
+  if (!attendu || recu !== attendu) throw new Error('Connexion Strava refusée : demande non lancée depuis cette page');
   await jeton({ code, grant_type: 'authorization_code' });
   return true;
 }

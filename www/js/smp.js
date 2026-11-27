@@ -13,9 +13,11 @@ const ERR = {
   256: 'refusé par le compteur',
 };
 
+// Message lisible à l'écran ; le détail technique (groupe, commande) reste dans .detail
 export class SmpError extends Error {
-  constructor(rc, group, id) { super(`${ERR[rc] || 'erreur ' + rc} (groupe ${group}, commande ${id})`); this.rc = rc; }
+  constructor(rc, group, id) { super(ERR[rc] || 'erreur ' + rc); this.rc = rc; this.detail = `groupe ${group}, commande ${id}`; }
 }
+const annule = () => new DOMException('Envoi annulé', 'AbortError');
 
 export class Smp {
   constructor(transport) { this.t = transport; this.seq = 0; this.bufSize = 384; }
@@ -53,10 +55,12 @@ export class Smp {
   // --- Fichiers
   chunk() { return Math.max(64, Math.min(this.bufSize, this.t.mtu ? this.t.mtu * 4 : this.bufSize) - 96); }
 
-  async envoyer(nom, data, progres) {
+  // signal (AbortSignal, facultatif) : vérifié avant chaque tranche ; une annulation arrête l'envoi
+  async envoyer(nom, data, progres, signal) {
     let off = 0;
     const tranche = this.chunk();
     do {
+      if (signal?.aborted) throw annule();
       const n = Math.min(tranche, data.length - off);
       const b = { off, data: data.subarray(off, off + n), name: nom };
       if (off === 0) b.len = data.length;
@@ -87,10 +91,11 @@ export class Smp {
   // --- Images (mise à jour du firmware)
   etat() { return this.read(GRP.IMG, 0, {}).then(r => r.images || []); }
 
-  async televerser(image, sha256, progres) {
+  async televerser(image, sha256, progres, signal) {
     let off = 0;
     const tranche = this.chunk();
     do {
+      if (signal?.aborted) throw annule();
       const n = Math.min(tranche, image.length - off);
       const b = { off, data: image.subarray(off, off + n) };
       if (off === 0) { b.image = 0; b.len = image.length; if (sha256) b.sha = sha256; }

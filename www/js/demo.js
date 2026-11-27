@@ -5,12 +5,18 @@ import { encode, decode } from './cbor.js';
 const disque = new Map();
 globalThis.__disqueDemo = disque;   // lu par les essais d'écran (compteur fictif seulement)
 const txt = s => new TextEncoder().encode(s);
-const fit = n => { const b = new Uint8Array(n); b.set(txt('.FIT'), 8); b[0] = 14; return b; };
+// FIT terminé : taille des données (octets 4 à 7) renseignée ; 0 = sortie en cours ou interrompue
+const fit = (n, fini = true) => { const b = new Uint8Array(n); b.set(txt('.FIT'), 8); b[0] = 14; if (fini) new DataView(b.buffer).setUint32(4, n - 16, true); return b; };
 disque.set('/BN:/SORTIES/2026-11-22_09h12.fit', fit(48210));
 disque.set('/BN:/SORTIES/2026-11-24_14h05.fit', fit(61877));
 disque.set('/BN:/SORTIES/index.txt', txt('2026-11-22_09h12.fit\n2026-11-24_14h05.fit\n'));
-const images = [{ slot: 0, version: '0.7.3', hash: new Uint8Array(32).fill(7), confirmed: true, active: true }];
-let enSortie = false;
+const images = [{ slot: 0, version: '0.9.1', hash: new Uint8Array(32).fill(7), confirmed: true, active: true }];
+// ?demo&sortie : compteur en pleine sortie (envois refusés, dernière sortie non terminée)
+let enSortie = new URLSearchParams(location.search).has('sortie');
+if (enSortie) {
+  disque.set('/BN:/SORTIES/2026-11-27_08h40.fit', fit(30500, false));
+  disque.set('/BN:/SORTIES/index.txt', txt('2026-11-22_09h12.fit\n2026-11-24_14h05.fit\n2026-11-27_08h40.fit\n'));
+}
 
 function permis(c, w) {
   if (!c || !c.startsWith('/BN:/')) return false;

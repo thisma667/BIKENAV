@@ -2,6 +2,8 @@
 <html lang="fr" data-theme="nuit">
 <head>
 <meta charset="utf-8">
+<!-- Politique de sécurité : scripts de l'appli seulement, serveurs autorisés listés -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.maptoolkit.org https://tiles.mapterhorn.com https://tiles.openfreemap.org; connect-src 'self' https://brouter.de https://photon.komoot.io https://overpass-api.de https://overpass.private.coffee https://overpass.kumi.systems https://*.maptoolkit.org https://tiles.mapterhorn.com https://tiles.openfreemap.org https://www.strava.com; worker-src 'self' blob:; child-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0e1a3a">
@@ -91,8 +93,8 @@
       </div>
     </div>
     <h2 class="sous">Mes parcours</h2>
-    <ul id="l-mes" class="groupe liste vide" aria-live="polite" data-vide="Aucun parcours enregistré pour l'instant"></ul>
-    <ul id="l-parcours" class="groupe liste envois" aria-live="polite"></ul>
+    <ul id="l-mes" class="groupe liste vide" data-vide="Aucun parcours enregistré pour l'instant"></ul>
+    <ul id="l-parcours" class="groupe liste envois"></ul>
     <h2 class="sous">Liens utiles</h2>
     <div class="groupe">
       <a class="ligne" href="https://www.komoot.com/fr-fr/plan" target="_blank" rel="noopener"><span class="ico c1"><svg><use href="#i-route"/></svg></span><span>Préparer un itinéraire sur Komoot</span><svg class="ext"><use href="#i-ext"/></svg></a>
@@ -106,7 +108,7 @@
   <!-- Sorties -->
   <section class="vue" id="v-sorties" aria-labelledby="t-sorties">
     <h1 id="t-sorties">Sorties</h1>
-    <ul id="l-sorties" class="groupe liste vide" aria-live="polite" data-vide="Connecte le compteur pour voir tes sorties"></ul>
+    <ul id="l-sorties" class="groupe liste vide" data-vide="Connecte le compteur pour voir tes sorties"></ul>
     <button id="b-sorties" class="sec"><svg><use href="#i-down"/></svg>Actualiser</button>
     <h2 class="sous">Liens utiles</h2>
     <div class="groupe">
@@ -119,19 +121,20 @@
     <h1 id="t-reglages">Réglages</h1>
     <h2 class="sous">Mise à jour du compteur</h2>
     <div class="groupe pad">
-      <p class="aide">Fichier signé <code>zephyr.signed.bin</code> d'une version BikeNav. Le compteur vérifie la signature ; si la nouvelle version ne démarre pas, il revient à l'ancienne.</p>
+      <p class="aide">Fichier signé <code>zephyr.signed.bin</code> d'une version BikeNav. Le compteur vérifie la signature, puis la nouvelle version remplace l'ancienne : il n'y a pas de retour arrière automatique. Si elle ne démarre pas, il faut réparer le compteur par le câble USB. Une confirmation est demandée avant l'envoi.</p>
       <label class="sec fichier"><svg><use href="#i-chip"/></svg>Choisir le firmware<input id="f-maj" type="file" accept=".bin,application/octet-stream"></label>
-      <div id="p-maj" class="barre" role="progressbar" aria-label="Envoi du firmware"><i></i></div>
+      <div id="p-maj" class="barre" role="progressbar" aria-label="Envoi du firmware" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
       <p id="m-maj" class="msg" aria-live="polite"></p>
     </div>
     <h2 class="sous">Strava</h2>
     <div class="groupe">
       <details id="d-strava" class="ligne-det"><summary class="ligne"><span class="ico c2"><svg><use href="#i-pulse"/></svg></span><span>Compte Strava</span><span id="etat-strava" class="valeur"></span><span class="chev"></span></summary>
         <div class="pad">
-          <p class="aide">Crée une « appli API » sur <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> (domaine de rappel : celui de cette page), puis colle ses identifiants. Ils restent sur ce téléphone.</p>
+          <p class="aide">Crée une « appli API » sur <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> (domaine de rappel : <b>thisma667.github.io</b>), puis colle ses identifiants. Ils restent sur ce téléphone.</p>
           <label class="champ">Client ID<input id="i-cid" inputmode="numeric" autocomplete="off"></label>
-          <label class="champ">Client Secret<input id="i-csec" autocomplete="off"></label>
+          <label class="champ">Client Secret<input id="i-csec" type="password" autocomplete="off"></label>
           <button id="b-strava" class="pri">Connecter Strava</button>
+          <button id="b-strava-oubli" class="sec">Oublier Strava sur ce téléphone</button>
         </div></details>
     </div>
     <h2 class="sous">Apparence</h2>
@@ -142,7 +145,7 @@
         <button role="radio" data-theme="signal" aria-checked="false"><i></i>Signal</button>
       </div>
     </div>
-    <p class="pied">BikeNav Compagnon 0.7.0</p>
+    <p class="pied">BikeNav Compagnon 0.7.1</p>
   </section>
 </main>
 
@@ -212,16 +215,25 @@
 <!-- Envoi au compteur : étapes -->
 <div id="envoi" class="envoi" hidden role="dialog" aria-modal="true" aria-labelledby="envoi-titre">
   <div class="envoi-carte">
-    <h2 id="envoi-titre">Envoi au compteur</h2>
+    <h2 id="envoi-titre" tabindex="-1">Envoi au compteur</h2>
     <p class="envoi-nom" id="envoi-nom"></p>
     <ol class="envoi-etapes" id="envoi-etapes">
       <li data-e="carte"><i aria-hidden="true"></i><span>Carte du compteur<small></small></span></li>
       <li data-e="gpx"><i aria-hidden="true"></i><span>Parcours vers le compteur<small></small></span></li>
       <li data-e="bncarte"><i aria-hidden="true"></i><span>Carte vers le compteur<small></small></span></li>
     </ol>
-    <span class="barre"><i id="envoi-barre"></i></span>
+    <span class="barre" role="progressbar" aria-label="Progression de l'envoi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="envoi-barre"></i></span>
     <p class="msg" id="envoi-msg" aria-live="polite"></p>
     <div class="actions"><button id="envoi-sans" class="sec" hidden>Envoyer sans carte</button><button id="envoi-fin" class="pri">Annuler</button></div>
+  </div>
+</div>
+
+<!-- Confirmation (mise à jour du firmware) -->
+<div id="conf" class="envoi" hidden role="alertdialog" aria-modal="true" aria-labelledby="conf-titre" aria-describedby="conf-texte">
+  <div class="envoi-carte">
+    <h2 id="conf-titre" tabindex="-1"></h2>
+    <p class="msg" id="conf-texte"></p>
+    <div class="actions"><button id="conf-non" class="sec">Annuler</button><button id="conf-oui" class="pri"></button></div>
   </div>
 </div>
 
